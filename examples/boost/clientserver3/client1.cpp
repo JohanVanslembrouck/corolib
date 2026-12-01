@@ -56,16 +56,16 @@ public:
         // Reading
         print(PRI1, "operation1: async_operation<std::string> sr = start_reading();\n");
         async_operation<std::string> sr = start_reading();
-        print(PRI1, "operation1: std::string strout = co_await sr;\n");
-        std::string strout = co_await sr;
-        print(PRI1, "operation1: strout = %s", strout.c_str());
+        print(PRI1, "operation1: std::string strIn = co_await sr;\n");
+        std::string strIn = co_await sr;
+        print(PRI1, "operation1: strIn = %s", strIn.c_str());
         // TODO: Unmarshall string into fields of Resp1
 
         std::string expect = "Resp1:params-go-here\n";
         print(PRI1, "operation1: expect = %s", expect.c_str());
-        if (strout.compare(0, 5, expect, 0, 5) != 0)
+        if (strIn.compare(0, 5, expect, 0, 5) != 0)
         {
-            print(PRI1, "operation1: expected response Resp1:params-go-here differs from actual response %s", strout.c_str());
+            print(PRI1, "operation1: expected response Resp1:params-go-here differs from actual response %s", strIn.c_str());
         }
         co_return Resp1{};
     }
@@ -91,16 +91,16 @@ public:
         // Reading
         print(PRI1, "operation2: async_operation<std::string> sr = start_reading();\n");
         async_operation<std::string> sr = start_reading();
-        print(PRI1, "operation2: std::string strout = co_await sr;\n");
-        std::string strout = co_await sr;
-        print(PRI1, "operation2: strout = %s", strout.c_str());
+        print(PRI1, "operation2: std::string strIn = co_await sr;\n");
+        std::string strIn = co_await sr;
+        print(PRI1, "operation2: strIn = %s", strIn.c_str());
         // TODO: Unmarshall string into fields of Resp2
 
         std::string expect = "Resp2:params-go-here\n";
         print(PRI1, "operation2: expect = %s", expect.c_str());
-        if (strout.compare(0, 5, expect, 0, 5) != 0)
+        if (strIn.compare(0, 5, expect, 0, 5) != 0)
         {
-            print(PRI1, "operation2: expected response Resp2:params-go-here differs from actual response %s", strout.c_str());
+            print(PRI1, "operation2: expected response Resp2:params-go-here differs from actual response %s", strIn.c_str());
         }
         co_return Resp2{};
     }
@@ -126,16 +126,16 @@ public:
         // Reading
         print(PRI1, "operation3: async_operation<std::string> sr = start_reading();\n");
         async_operation<std::string> sr = start_reading();
-        print(PRI1, "operation3: std::string strout = co_await sr;\n");
-        std::string strout = co_await sr;
-        print(PRI1, "operation3: strout = %s", strout.c_str());
+        print(PRI1, "operation3: std::string strIn = co_await sr;\n");
+        std::string strIn = co_await sr;
+        print(PRI1, "operation3: strIn = %s", strIn.c_str());
         // TODO: Unmarshall string into fields of Resp3
 
         std::string expect = "Resp3:params-go-here\n";
         print(PRI1, "operation3: expect = %s", expect.c_str());
-        if (strout.compare(0, 5, expect, 0, 5) != 0)
+        if (strIn.compare(0, 5, expect, 0, 5) != 0)
         {
-            print(PRI1, "operation3: expected response Resp3:params-go-here differs from actual response %s", strout.c_str());
+            print(PRI1, "operation3: expected response Resp3:params-go-here differs from actual response %s", strIn.c_str());
         }
         co_return Resp3{};
     }
@@ -161,16 +161,16 @@ public:
         // Reading
         print(PRI1, "operation4: async_operation<std::string> sr = start_reading();\n");
         async_operation<std::string> sr = start_reading();
-        print(PRI1, "operation4: std::string strout = co_await sr;\n");
-        std::string strout = co_await sr;
-        print(PRI1, "operation4: strout = %s", strout.c_str());
+        print(PRI1, "operation4: std::string strIn = co_await sr;\n");
+        std::string strIn = co_await sr;
+        print(PRI1, "operation4: strIn = %s", strIn.c_str());
         // TODO: Unmarshall string into fields of Resp4
 
         std::string expect = "Resp4:params-go-here\n";
         print(PRI1, "operation4: expect = %s", expect.c_str());
-        if (strout.compare(0, 5, expect, 0, 5) != 0)
+        if (strIn.compare(0, 5, expect, 0, 5) != 0)
         {
-            print(PRI1, "operation4: expected response Resp4:params-go-here differs from actual response %s", strout.c_str());
+            print(PRI1, "operation4: expected response Resp4:params-go-here differs from actual response %s", strIn.c_str());
         }
         co_return Resp4{};
     }

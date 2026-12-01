@@ -55,9 +55,9 @@ public:
         // Reading
         print(PRI1, "operation1: async_operation<std::string> sr = start_reading();\n");
         async_operation<std::string> sr = start_reading();
-        print(PRI1, "operation1: std::string strout = co_await sr;\n");
-        std::string strout = co_await sr;
-        print(PRI1, "operation1: strout = %s", strout.c_str());
+        print(PRI1, "operation1: std::string strIn = co_await sr;\n");
+        std::string strIn = co_await sr;
+        print(PRI1, "operation1: strIn = %s", strIn.c_str());
         // TODO: Unmarshall string into fields of Resp1
         
         co_return Resp1{};
@@ -83,9 +83,9 @@ public:
         // Reading
         print(PRI1, "operation2: async_operation<std::string> sr = start_reading();\n");
         async_operation<std::string> sr = start_reading();
-        print(PRI1, "operation2: std::string strout = co_await sr;\n");
-        std::string strout = co_await sr;
-        print(PRI1, "operation2: strout = %s", strout.c_str());
+        print(PRI1, "operation2: std::string strIn = co_await sr;\n");
+        std::string strIn = co_await sr;
+        print(PRI1, "operation2: strIn = %s", strIn.c_str());
         // TODO: Unmarshall string into fields of Resp2
         
         co_return Resp2{};
@@ -111,9 +111,9 @@ public:
         // Reading
         print(PRI1, "operation3: async_operation<std::string> sr = start_reading();\n");
         async_operation<std::string> sr = start_reading();
-        print(PRI1, "operation3: std::string strout = co_await sr;\n");
-        std::string strout = co_await sr;
-        print(PRI1, "operation3: strout = %s", strout.c_str());
+        print(PRI1, "operation3: std::string strIn = co_await sr;\n");
+        std::string strIn = co_await sr;
+        print(PRI1, "operation3: strIn = %s", strIn.c_str());
         // TODO: Unmarshall string into fields of Resp3
         
         co_return Resp3{};
@@ -139,9 +139,9 @@ public:
         // Reading
         print(PRI1, "operation4: async_operation<std::string> sr = start_reading();\n");
         async_operation<std::string> sr = start_reading();
-        print(PRI1, "operation4: std::string strout = co_await sr;\n");
-        std::string strout = co_await sr;
-        print(PRI1, "operation4: strout = %s", strout.c_str());
+        print(PRI1, "operation4: std::string strIn = co_await sr;\n");
+        std::string strIn = co_await sr;
+        print(PRI1, "operation4: strIn = %s", strIn.c_str());
         // TODO: Unmarshall string into fields of Resp4
         
         co_return Resp4{};

@@ -48,9 +48,9 @@ async_task<int> mainflowOneClient(CommClient& cl, int instance)
         // Reading
         print(PRI1, "mainflowOneClient %d: async_operation<std::string> sr = cl.start_reading();\n", instance);
         async_operation <std::string> sr = cl.start_reading();
-        print(PRI1, "mainflowOneClient %d: std::string strout = co_await sr;\n", instance);
-        std::string strout = co_await sr;
-        print(PRI1, "mainflowOneClient %d: strout = %s", instance, strout.c_str());
+        print(PRI1, "mainflowOneClient %d: std::string strIn = co_await sr;\n", instance);
+        std::string strIn = co_await sr;
+        print(PRI1, "mainflowOneClient %d: strIn = %s", instance, strIn.c_str());
 
         print(PRI1, "mainflowOneClient %d: async_operation<void> st = cl.start_timer(100);\n", instance);
         async_operation<void> st = cl.start_timer(100);

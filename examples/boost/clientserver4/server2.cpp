@@ -1,5 +1,5 @@
 /**
- * @file server.cpp
+ * @file server2.cpp
  * @brief
  * This example illustrates the use of coroutines
  * in combination with Boost ASIO to implement a server application.
@@ -55,7 +55,7 @@ public:
 		async_operation<std::string> sr1 = commClient->start_reading();
 		print(PRI1, "one_client: std::string strIn = co_await sr1;\n");
 		std::string strIn = co_await sr1;
-		print(PRI1, "one_client: strIn = %s\n", strIn.c_str());
+		print(PRI1, "one_client: strIn = %s", strIn.c_str());
 
 		// Start a timer to introduce a delay (to simulate a long asynchronous calculation)
 		// before writing the reply to the client.
@@ -77,7 +77,7 @@ public:
 		// c) the write action to complete
 		// whichever occurs first.
 
-        print(PRI1, "one_client: when_any war(st, sr2, sw) ;\n");
+        print(PRI1, "one_client: when_any war(st, sr2, sw);\n");
         when_any war(st, sr2, sw);
 
 		int nrOfFeedbacks = 10;
@@ -95,22 +95,22 @@ public:
 			{
 				print(PRI1, "one_client: i = %d: timer has expired\n", i);
 
-				std::string strout;
+				std::string strOut;
 
 				// Preparing output
 				if (nrOfFeedbacks > 0)
 				{
-					strout = "FBK:params-go-here\n";
+					strOut = "FBK:params-go-here\n";
 				}
 				else
 				{
-					strout = "RES:params-go-here\n";
+					strOut = "RES:params-go-here\n";
 					done = true;
 				}
 
 				// Writing
 				print(PRI1, "one_client: i = %d: async_operation<void> sw = commClient->start_writing(...);\n", i);
-				sw = commClient->start_writing(strout.c_str(), strout.length() + 1);
+				sw = commClient->start_writing(strOut.c_str(), strOut.length() + 1);
 
 				if (nrOfFeedbacks > 0)
 				{
@@ -126,9 +126,13 @@ public:
 			{
 				print(PRI1, "one_client: i = %d: second request received from client\n", i);
 				
+                // Stop the timer that was started to send the reply
+                print(PRI1, "one_client: client_timer.cancel();\n");
+                client_timer.cancel();
+
 				print(PRI1, "one_client: i = %d: std::string strIn2 = sr2.get_result();\n", i);
 				std::string strIn2 = sr2.get_result();
-				print(PRI1, "one_client: i = %d: strIn2 = %s\n", i, strIn2.c_str());
+				print(PRI1, "one_client: i = %d: strIn2 = %s", i, strIn2.c_str());
 				
 				done = true;
 				// Do not send a reply to the client
@@ -146,16 +150,22 @@ public:
 
 		print(PRI1, "one_client: co_await sw;\n");
 		co_await sw;
-#if 1
-		// Without this delay there is an internal error on writing the string (onto a clossed connection?)
-		print(PRI1, "one_client: st = commClient->start_timer(500);\n");
-		st = commClient->start_timer(client_timer, 500);
+
+		// Without this delay there is an internal error on writing the string (onto a closed connection?)
+		print(PRI1, "one_client: st = commClient->start_timer(100);\n");
+		st = commClient->start_timer(client_timer, 100);
 		print(PRI1, "one_client: co_await st;\n");
 		co_await st;
-#endif
+
 		// Closing
 		print(PRI1, "one_client: clientSession->close();\n");
 		commClient->stop();
+
+        // Without this delay there is an internal error on writing the string (onto a closed connection?)
+        print(PRI1, "one_client: st = commClient->start_timer(100);\n");
+        st = commClient->start_timer(client_timer, 100);
+        print(PRI1, "one_client: co_await st;\n");
+        co_await st;
 		
 		print(PRI1, "one_client: co_return;\n");
 		co_return;

@@ -60,9 +60,9 @@ public:
         co_await start_writing(str1.c_str(), str1.length() + 1);
 
         // Reading
-        print(PRI1, "mainflow: std::string strout = co_await start_reading();\n");
-        std::string strout = co_await start_reading();
-        print(PRI1, "mainflow: strout = %s", strout.c_str());
+        print(PRI1, "mainflow: std::string strIn = co_await start_reading();\n");
+        std::string strIn = co_await start_reading();
+        print(PRI1, "mainflow: strIn = %s", strIn.c_str());
 
         // Just start a timer to introduce a delay to simulate a long asynchronous calculation 
         // after having read the response.

@@ -2,12 +2,23 @@
 
 ## Contents
 
-* Folder common contains the source code to build a library that is used by the client-server applications in the following folders.
+* Folder clientserver0 does not use coroutines. It can be used to compare applications written without and with coroutines (see next points).
 
-* Folders clientserver0, clientserver1, clientserver2, clientserver3 and clientserver4 use the common library for building their applications.
+* Folder common defines eager start operations. The source code is used to build the corolib-boost library.
 
-* Folder commonlso (lso stands for lazy start operations) contains the source code to build a library that is used by the applications in folder clientserver1lso.
+* Folders clientserver1, clientserver2, clientserver3 and clientserver4 use the corolib-boost library to build their applications.
+  The examples use eager and lazy start tasks and eager start operations.
 
-* Folder clientserver1x uses the common and commonlso libraries for building its applications.
+* Folder commonlso defines lazy start operations (lso). The source code is used to build the corolib-boostlso library.
+
+* Folder clientserver1lso use the corolib-boostlso to build its applications.
+  The examples use eager and lazy start tasks and lazy start operations (two combinations).
+
+* Folder clientserver1x uses the corolib-boost and corolib-boostlso libraries to build its applications.
+  The examples use eager and lazy start tasks and eager and lazy start operations (four combinations).
+
+* Folder commonsync define operations that use the synchronous API. The source code is used to build the corolib-boostsync library.
+
+* Folder clientserver1sync uses the corolib-boostsync library to build its applications.
 
 * Folder various contains stand-alone applications. At this moment it contains only timer applications.

@@ -184,7 +184,8 @@ void CommCore::start_reading_impl(const int idx, const char ch)
             }
             else
             {
-                m_read_buffer = "EOF";
+                print(PRI2, "%p: CommCore::handle_read(): idx = %d, EOF\n", this, idx);
+                m_read_buffer = "EOF\n";
             }
             completionHandler_ts<std::string>(idx, now, m_read_buffer);
             print(PRI2, "%p: CommCore::handle_read(): idx = %d, exit\n\n", this, idx);
@@ -229,7 +230,8 @@ void CommCore::start_reading_impl_rmc(const int idx, const char ch)
             }
             else
             {
-                m_read_buffer = "EOF";
+                print(PRI2, "%p: CommCore::handle_read(): idx = %d, EOF\n", this, idx);
+                m_read_buffer = "EOF\n";
             }
             completionHandler_ts_rmc<std::string>(idx, now, m_read_buffer);
             print(PRI2, "%p: CommCore::handle_read(): idx = %d, exit\n\n", this, idx);

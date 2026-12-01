@@ -164,9 +164,9 @@ task<int> mainflowOneClient(CommClient& c1, int instance, int counter)
     // Reading
     print(PRI1, "mainflowOneClient: %d:read_operation sr1 = c1.start_reading();\n", instance);
     read_operation sr1 = c1.start_reading('\n');
-    print(PRI1, "mainflowOneClient: %d: std::string strout = co_await sr1;\n", instance);
-    std::string strout = co_await sr1;
-    print(PRI1, "mainflowOneClient: %d: strout = %s", instance, strout.c_str());
+    print(PRI1, "mainflowOneClient: %d: std::string strIn = co_await sr1;\n", instance);
+    std::string strIn = co_await sr1;
+    print(PRI1, "mainflowOneClient: %d: strIn = %s", instance, strIn.c_str());
 
     // Closing
     print(PRI1, "mainflowOneClient: %d: c1.stop();\n", instance );

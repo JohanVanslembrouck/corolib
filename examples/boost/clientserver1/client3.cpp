@@ -65,9 +65,9 @@ oneway_task mainflowOneClient(CommClient& c1, auto_reset_event& are, int instanc
     // Reading
     print(PRI1, "mainflowOneClient: %d: async_operation<std::string> sr1 = c1.start_reading();\n", instance);
     async_operation<std::string> sr1 = c1.start_reading('\n');
-    print(PRI1, "mainflowOneClient: %d: std::string strout = co_await sr1;\n", instance);
-    std::string strout = co_await sr1;
-    print(PRI1, "mainflowOneClient: %d: strout = %s", instance, strout.c_str());
+    print(PRI1, "mainflowOneClient: %d: std::string strIn = co_await sr1;\n", instance);
+    std::string strIn = co_await sr1;
+    print(PRI1, "mainflowOneClient: %d: strIn = %s", instance, strIn.c_str());
 
     // Delaying
     steady_timer client_timer(ioContext);
@@ -118,9 +118,9 @@ async_task<int> mainflowOneClient(CommClient& c1, int instance, int counter)
     // Reading
     print(PRI1, "mainflowOneClient: %d: async_operation<std::string> sr1 = c1.start_reading();\n", instance);
     async_operation<std::string> sr1 = c1.start_reading('\n');
-    print(PRI1, "mainflowOneClient: %d: std::string strout = co_await sr1;\n", instance);
-    std::string strout = co_await sr1;
-    print(PRI1, "mainflowOneClient: %d: strout = %s", instance, strout.c_str());
+    print(PRI1, "mainflowOneClient: %d: std::string strIn = co_await sr1;\n", instance);
+    std::string strIn = co_await sr1;
+    print(PRI1, "mainflowOneClient: %d: strIn = %s", instance, strIn.c_str());
 
     // Delaying
     steady_timer client_timer(ioContext);
@@ -220,15 +220,15 @@ async_task<int> mainflow0(CommClient& c1, CommClient& c2, CommClient& c3)
         print(PRI1, "mainflow0: async_operation<std::string> sr3 = c3.start_reading();\n");
         async_operation<std::string> sr3 = c3.start_reading('\n');
 
-        print(PRI1, "mainflow0: std::string strout1 = co_await sr1;\n");
-        std::string strout1 = co_await sr1;
-        print(PRI1, "mainflow0: strout = %s", strout1.c_str());
-        print(PRI1, "mainflow0: std::string strout2 = co_await sr2;\n");
-        std::string strout2 = co_await sr2;
-        print(PRI1, "mainflow0: strout = %s", strout2.c_str());
-        print(PRI1, "mainflow0: std::string strout3 = co_await sr3;\n");
-        std::string strout3 = co_await sr3;
-        print(PRI1, "mainflow0: strout = %s", strout3.c_str());
+        print(PRI1, "mainflow0: std::string strin1 = co_await sr1;\n");
+        std::string strin1 = co_await sr1;
+        print(PRI1, "mainflow0: strin1 = %s", strin1.c_str());
+        print(PRI1, "mainflow0: std::string strin2 = co_await sr2;\n");
+        std::string strin2 = co_await sr2;
+        print(PRI1, "mainflow0: strin2 = %s", strin2.c_str());
+        print(PRI1, "mainflow0: std::string strin3 = co_await sr3;\n");
+        std::string strin3 = co_await sr3;
+        print(PRI1, "mainflow0: strin3 = %s", strin3.c_str());
 
         steady_timer client_timer(ioContext);
         print(PRI1, "mainflow0: async_operation<void> st = c1.start_timer(100);\n");

@@ -46,9 +46,9 @@ public:
         print(PRI1, "--- observer1: begin\n");
         while (m_running)
         {
-            print(PRI1, "--- observer1: std::string strout = co_await op_read;\n");
-            std::string strout = co_await op_read;
-            print(PRI1, "--- observer1: strout = %s", strout.c_str());
+            print(PRI1, "--- observer1: std::string strIn = co_await op_read;\n");
+            std::string strIn = co_await op_read;
+            print(PRI1, "--- observer1: strIn = %s", strIn.c_str());
         }
         print(PRI1, "--- observer1: end\n");
         co_return 1;
@@ -64,9 +64,9 @@ public:
         print(PRI1, "--- observer2: begin\n");
         while (m_running)
         {
-            print(PRI1, "--- observer2: std::string strout = co_await op_read;\n");
-            std::string strout = co_await op_read;
-            print(PRI1, "--- observer2: strout = %s", strout.c_str());
+            print(PRI1, "--- observer2: std::string strIn = co_await op_read;\n");
+            std::string strIn = co_await op_read;
+            print(PRI1, "--- observer2: strIn = %s", strIn.c_str());
         }
         print(PRI1, "--- observer2: end\n");
         co_return 1;
@@ -82,9 +82,9 @@ public:
         print(PRI1, "--- observer3: begin\n");
         while (m_running)
         {
-            print(PRI1, "--- observer3: std::string strout = co_await op_read;\n");
-            std::string strout = co_await op_read;
-            print(PRI1, "--- observer3: strout = %s", strout.c_str());
+            print(PRI1, "--- observer3: std::string strIn = co_await op_read;\n");
+            std::string strIn = co_await op_read;
+            print(PRI1, "--- observer3: strIn = %s", strIn.c_str());
         }
         print(PRI1, "--- observer3: end\n");
         co_return 1;
@@ -100,9 +100,9 @@ public:
         print(PRI1, "--- observer4: begin\n");
         while (m_running)
         {
-            print(PRI1, "--- observer4: std::string strout = co_await op_read;\n");
-            std::string strout = co_await op_read;
-            print(PRI1, "--- observer4: strout = %s", strout.c_str());
+            print(PRI1, "--- observer4: std::string strIn = co_await op_read;\n");
+            std::string strIn = co_await op_read;
+            print(PRI1, "--- observer4: strIn = %s", strIn.c_str());
         }
         print(PRI1, "--- observer4: end\n");
         co_return 1;
@@ -177,9 +177,9 @@ public:
             // Start reading
             print(PRI1, "mainflow: start_reading_impl_rmc(index = %d);\n", index);
             start_reading_impl_rmc(index);
-            print(PRI1, "mainflow: std::string strout = co_await sr;\n");
-            std::string strout = co_await sr;
-            print(PRI1, "mainflow: strout = %s", strout.c_str());
+            print(PRI1, "mainflow: std::string strIn = co_await sr;\n");
+            std::string strIn = co_await sr;
+            print(PRI1, "mainflow: strIn = %s", strIn.c_str());
 
             // Just start a timer to introduce a delay to simulate a long asynchronous calculation 
             // after having read the response.

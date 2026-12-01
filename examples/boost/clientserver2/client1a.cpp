@@ -74,7 +74,7 @@ public:
         print(PRI1, "performAction: server_response_t<std::string> res = co_await pA;\n");
         server_response_t<std::string> res = co_await pA;
         if (res.response_status == resp_arrived)
-            print(PRI1, "performAction: res.response.c_str() = %s\n", res.response.c_str());
+            print(PRI1, "performAction: res.response.c_str() = %s", res.response.c_str());
         else
             print(PRI1, "performAction: response did not arrive in time;\n");
 
@@ -151,7 +151,8 @@ public:
             print(PRI1, "start_reading_timed: int i = co_await war;\n");
             int i = co_await war;
 
-            print(PRI1, "start_reading_timed: (%d, %d)\n", j, i);
+            print(PRI1);
+            print(PRI1, "start_reading_timed: j = %d, i = %d\n", j, i);
             switch (i)
             {
             case 0:    // Reply has arrived, stop the timer and print the result

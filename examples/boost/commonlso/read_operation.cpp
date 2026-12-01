@@ -46,7 +46,8 @@ namespace corolib
                 }
                 else
                 {
-                    m_read_buffer = "EOF";
+                    print(PRI2, "%p: read_operation_impl::handle_read(): EOF\n", this);
+                    m_read_buffer = "EOF\n";
                 }
 
                 operation.completed();

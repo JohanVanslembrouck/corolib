@@ -48,6 +48,14 @@ if exist ..\out\build\x64-Debug\examples\boost\clientserver1x\ (
     echo "set(BOOST_INSTALLED TRUE)" in CMakeList.txt and rebuild.
 )
 
+if exist ..\out\build\x64-Debug\examples\boost\clientserver1sync\ (
+    echo copy ..\examples\boost\clientserver1sync\run.bat ..\out\build\x64-Debug\examples\boost\clientserver1sync\.
+    copy ..\examples\boost\clientserver1sync\run.bat ..\out\build\x64-Debug\examples\boost\clientserver1sync\.
+) else (
+    echo ..\out\build\x64-Debug\examples\boost\clientserver1sync\ does not exist.
+    echo "set(BOOST_INSTALLED TRUE)" in CMakeList.txt and rebuild.
+)
+
 if exist ..\out\build\x64-Debug\examples\boost\clientserver3\ (
     echo copy ..\examples\boost\clientserver3\run.bat ..\out\build\x64-Debug\examples\boost\clientserver3\.
     copy ..\examples\boost\clientserver3\run.bat ..\out\build\x64-Debug\examples\boost\clientserver3\.

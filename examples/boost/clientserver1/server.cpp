@@ -52,11 +52,11 @@ public:
     oneway_task mainflow_reading_writing(spCommCore commClient)
     {
         // Reading
-        print(PRI1, "mainflow_reading_writing: async_operation<std::string> sr = start_reading(CommClient);\n");
+        print(PRI1, "mainflow_reading_writing: async_operation<std::string> sr = commClient->start_reading();\n");
         async_operation<std::string> sr = commClient->start_reading();
-        print(PRI1, "mainflow_reading_writing: std::string strout = co_await sr;\n");
-        std::string strout = co_await sr;
-        print(PRI1, "mainflow_reading_writing: strout = %s\n", strout.c_str());
+        print(PRI1, "mainflow_reading_writing: std::string strIn = co_await sr;\n");
+        std::string strIn = co_await sr;
+        print(PRI1, "mainflow_reading_writing: strIn = %s", strIn.c_str());
 
         // Just start a timer to introduce a delay between reading and writing
         // to simulate a long calculation.
@@ -68,20 +68,20 @@ public:
         co_await st;
 
         // Preparing output: convert the input string to uppercase
-        std::string strtoecho = strout;
-        for (auto& c : strtoecho) c = toupper(c);
+        std::string strToEcho = strIn;
+        for (auto& c : strToEcho) c = toupper(c);
 
         // Writing
-        print(PRI1, "mainflow_reading_writing: async_operation<void> sw = start_writing(clientSession);\n");
-        async_operation<void> sw = commClient->start_writing(strout.c_str(), strout.length() + 1);
+        print(PRI1, "mainflow_reading_writing: async_operation<void> sw = start_writing(...);\n");
+        async_operation<void> sw = commClient->start_writing(strToEcho.c_str(), strToEcho.length() + 1);
         print(PRI1, "mainflow_reading_writing: co_await sw;\n");
         co_await sw;
 
         // Closing
-        print(PRI1, "mainflow_reading_writing: clientSession->close();\n");
+        print(PRI1, "mainflow_reading_writing: commClient->stop();\n");
         commClient->stop();
 
-        print(PRI1, "mainflow_reading_writing: co_return\n");
+        print(PRI1, "mainflow_reading_writing: co_return;\n");
         co_return;
     }
 

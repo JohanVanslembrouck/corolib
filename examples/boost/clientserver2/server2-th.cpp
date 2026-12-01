@@ -83,7 +83,7 @@ public:
         // a) the timer to expire
         // b) the action to be canceled by the client,
         // whichever occurs first.
-        print(PRI1, "one_client_write_reply: when_any war(st, cancelAction) ;\n");
+        print(PRI1, "one_client_write_reply: when_any war(st, cancelAction);\n");
         when_any war(st, cancelAction);
         
         print(PRI1, "one_client_write_reply: int i = co_await war;\n");
@@ -97,8 +97,8 @@ public:
             print(PRI1, "one_client_write_reply: i = %d: timer has expired\n", i);
 
             // Preparing output
-            std::string strout = strIn;
-            for (auto& c : strout) c = toupper(c);
+            std::string strOut = strIn;
+            for (auto& c : strOut) c = toupper(c);
 
             // Signal the completion of the action to one_client.
             // one_client co_awaits the completion of completeAction.
@@ -107,7 +107,7 @@ public:
 
             // Writing
             print(PRI1, "one_client_write_reply: async_operation<void> sw = commClient->start_writing(...);\n");
-            async_operation<void> sw = commClient->start_writing(strout.c_str(), strout.length() + 1);
+            async_operation<void> sw = commClient->start_writing(strOut.c_str(), strOut.length() + 1);
             print(PRI1, "one_client_write_reply: co_await sw;\n");
             co_await sw;
         }
@@ -163,9 +163,9 @@ public:
             async_operation<std::string> sr1 = commClient->start_reading();
             print(PRI1, "one_client: std::string strIn = co_await sr1;\n");
             std::string strIn = co_await sr1;
-            print(PRI1, "one_client: strIn = %s\n", strIn.c_str());
+            print(PRI1, "one_client: strIn = %s", strIn.c_str());
 
-            if (strIn.compare("EOF") == 0)
+            if (strIn.compare(0, 3, "EOF") == 0)
             {
                 print(PRI1, "one_client: EOF\n");
                 break;
@@ -175,12 +175,12 @@ public:
             print(PRI1, "one_client: cmd = %s\n", cmd.c_str());
             if (cmd.compare("MORE") == 0)
             {
-                print(PRI1, "one_client: MORE\n");
+                print(PRI2, "one_client: MORE\n");
                 done = false;
             }
             else if (cmd.compare("LAST") == 0)
             {
-                print(PRI1, "one_client: LAST\n");
+                print(PRI2, "one_client: LAST\n");
                 done = true;
             }
             else if (cmd.compare("STOP") == 0)
@@ -202,11 +202,12 @@ public:
             // a) writing of the reply to the client to be started
             // b) the action to be cancelled by the client,
             // whichever occurs first.
-            print(PRI1, "one_client: when_any war(completeAction, sr2) ;\n");
+            print(PRI1, "one_client: when_any war(completeAction, sr2);\n");
             when_any war(completeAction, sr2);
             print(PRI1, "one_client: int i = co_await war;\n");
             int i = co_await war;
 
+            print(PRI1);
             // Look which one has completed.
             switch (i)
             {
@@ -217,7 +218,7 @@ public:
                 // Reading ACK
                 print(PRI1, "one_client: std::string strIn2 = co_await sr2;\n");
                 std::string strIn2 = co_await sr2;
-                print(PRI1, "one_client: strIn2 = %s\n", strIn2.c_str());
+                print(PRI1, "one_client: strIn2 = %s", strIn2.c_str());
             }
             break;
             case 1: // We received a second request from the client (should be a stop request)
@@ -226,7 +227,7 @@ public:
             
                 print(PRI1, "one_client: std::string strIn2 = sr2.get_result();\n");
                 std::string strIn2 = sr2.get_result();
-                print(PRI1, "one_client: strIn2 = %s\n", strIn2.c_str());
+                print(PRI1, "one_client: strIn2 = %s", strIn2.c_str());
             
                 // Stop the current action in one_client_write_reply
                 print(PRI1, "one_client: cancelAction.completed();\n");

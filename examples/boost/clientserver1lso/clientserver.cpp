@@ -86,9 +86,9 @@ public:
             // Reading
             print(PRI1, "mainflow_client: read_operation sr = commClient.start_reading();\n");
             read_operation sr = commClient.start_reading();
-            print(PRI1, "mainflow_client: std::string strout = co_await sr;\n");
-            std::string strout = co_await sr;
-            print(PRI1, "mainflow_client: strout = %s\n", strout.c_str());
+            print(PRI1, "mainflow_client: std::string strIn = co_await sr;\n");
+            std::string strIn = co_await sr;
+            print(PRI1, "mainflow_client: strIn = %s", strIn.c_str());
 
             // Just start a timer to introduce a delay to simulate a long asynchronous calculation 
             // after having read the response.
@@ -126,15 +126,15 @@ public:
     oneway_task mainflow_reading_writing(spCommCore commCore)
     {
         // Reading
-        print(PRI1, "mainflow_reading_writing: read_operation sr = start_reading(clientSession);\n");
+        print(PRI1, "mainflow_reading_writing: read_operation sr = commCore->start_reading();\n");
         read_operation sr = commCore->start_reading();
-        print(PRI1, "mainflow_reading_writing: std::string strout = co_await sr;\n");
-        std::string strout = co_await sr;
-        print(PRI1, "mainflow_reading_writing: received %s;\n", strout.c_str());
+        print(PRI1, "mainflow_reading_writing: std::string strIn = co_await sr;\n");
+        std::string strIn = co_await sr;
+        print(PRI1, "mainflow_reading_writing: strIn = %s", strIn.c_str());
 
         // Communicate asynchronously with the server. Do not await its response.
         print(PRI1, "mainflow_reading_writing: mainflow_client();\n");
-        (void)mainflow_client(strout);
+        (void)mainflow_client(strIn);
 
         // Just start a timer to introduce a delay between reading and writing 
         // to simulate a long calculation.
@@ -146,20 +146,20 @@ public:
         co_await st;
 
         // Preparing output: convert the input string to uppercase
-        std::string strtoecho = strout;
-        for (auto& c : strtoecho) c = toupper(c);
+        std::string strToEcho = strIn;
+        for (auto& c : strToEcho) c = toupper(c);
 
         // Writing
-        print(PRI1, "mainflow_reading_writing: write_operation sw = start_writing(clientSession);\n");
-        write_operation sw = commCore->start_writing(strtoecho.c_str(), strtoecho.length() + 1);
+        print(PRI1, "mainflow_reading_writing: write_operation sw = start_writing(...);\n");
+        write_operation sw = commCore->start_writing(strToEcho.c_str(), strToEcho.length() + 1);
         print(PRI1, "mainflow_reading_writing: co_await sw;\n");
         co_await sw;
 
         // Closing
-        print(PRI1, "mainflow_reading_writing: clientSession->close();\n");
+        print(PRI1, "mainflow_reading_writing: commCore->stop();\n");
         commCore->stop();
 
-        print(PRI1, "mainflow_reading_writing: co_return\n");
+        print(PRI1, "mainflow_reading_writing: co_return;\n");
         co_return;
     }
 

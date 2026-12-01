@@ -112,9 +112,9 @@ public:
         {
             print(PRI1, "mainflow: async_operation<std::string> sr = start_reading();\n");
             async_operation<std::string> sr = start_reading();
-            print(PRI1, "mainflow: std::string strout = co_await sr;\n");
-            std::string strout = co_await sr;
-            print(PRI1, "mainflow: strout = %s", strout.c_str());
+            print(PRI1, "mainflow: std::string strIn = co_await sr;\n");
+            std::string strIn = co_await sr;
+            print(PRI1, "mainflow: strIn = %s", strIn.c_str());
         }
 
         // Closing
