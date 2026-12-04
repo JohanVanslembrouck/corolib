@@ -23,6 +23,7 @@
 
 using namespace corolib;
 
+int firsttimeout = 2000;
 int secondtimeout = 200;
 
 const int NR_ITERATIONS_MAINLOOP1 = 100;
@@ -68,9 +69,10 @@ public:
         co_await sw;
 
         // The server waits 1000 ms before sending the response.
-        // Alternating, wait 2000 ms or only 200 ms (default value of secondtimeout).
-        print(PRI1, "performAction: async_task<server_response_t<std::string>> pA = start_reading_timed(%d);\n", (i % 2) ? 2000 : secondtimeout);
-        async_task<server_response_t<std::string>> pA = start_reading_timed((i % 2) ? 2000 : secondtimeout);
+        // Alternating, wait firsttimeout ms or only secondtimeout ms.
+        int timeout = (i % 2) ? firsttimeout : secondtimeout;
+        print(PRI1, "performAction: async_task<server_response_t<std::string>> pA = start_reading_timed(%d);\n", timeout);
+        async_task<server_response_t<std::string>> pA = start_reading_timed(timeout);
         print(PRI1, "performAction: server_response_t<std::string> res = co_await pA;\n");
         server_response_t<std::string> res = co_await pA;
         if (res.response_status == resp_arrived)
@@ -365,8 +367,9 @@ int main(int argc, char* argv[])
     ClientApp c1(ioContext, ep);
 
     if (argc == 3)
-        secondtimeout = atoi(argv[3]);
-
+    {
+        secondtimeout = atoi(argv[2]);
+    }
     if (argc >= 2)
     {
         int selected = 0;

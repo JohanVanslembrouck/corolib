@@ -8,7 +8,7 @@
  *
  * @author Johan Vanslembrouck
  */
- 
+
 #include <boost/asio/signal_set.hpp>
 
 #include <corolib/print.h>
@@ -61,7 +61,7 @@ public:
 		// before writing the reply to the client.
 		// In reality, we can image the calculation to run on a separate thread.
 		boost::asio::steady_timer client_timer(m_IoContext);
-		print(PRI1, "one_client_write_reply: async_operation<void> st = commClient->start_timer(client_timer, 1000);\n");
+		print(PRI1, "one_client: async_operation<void> st = commClient->start_timer(client_timer, 1000);\n");
 		async_operation<void> st = commClient->start_timer(client_timer, 1000);
 
 		// Start reading a possible second request, which (in this example)
@@ -77,97 +77,98 @@ public:
 		// c) the write action to complete
 		// whichever occurs first.
 
-        print(PRI1, "one_client: when_any war(st, sr2, sw);\n");
-        when_any war(st, sr2, sw);
+        int nrOfFeedbacks = 10;
+        {
+            print(PRI1, "one_client: when_any war(st, sr2, sw);\n");
+            when_any war(st, sr2, sw);
 
-		int nrOfFeedbacks = 10;
-		bool done = false;
-		while (!done)
-		{
-			print(PRI1, "one_client: %d ---------------------------\n", nrOfFeedbacks);
+            bool done = false;
+            while (!done)
+            {
+                print(PRI1, "one_client: %d ---------------------------\n", nrOfFeedbacks);
 
-			print(PRI1, "one_client: int i = co_await war;\n");
-			int i = co_await war;
+                print(PRI1, "one_client: int i = co_await war;\n");
+                int i = co_await war;
 
-			switch (i)
-			{
-			case 0:	// timer has expired
-			{
-				print(PRI1, "one_client: i = %d: timer has expired\n", i);
+                switch (i)
+                {
+                case 0:	// timer has expired
+                {
+                    print(PRI1, "one_client: i = %d: timer has expired\n", i);
 
-				std::string strOut;
+                    std::string strOut;
 
-				// Preparing output
-				if (nrOfFeedbacks > 0)
-				{
-					strOut = "FBK:params-go-here\n";
-				}
-				else
-				{
-					strOut = "RES:params-go-here\n";
-					done = true;
-				}
+                    // Preparing output
+                    if (nrOfFeedbacks > 0)
+                        strOut = "FBK:params-go-here\n";
+                    else
+                        strOut = "RES:params-go-here\n";
 
-				// Writing
-				print(PRI1, "one_client: i = %d: async_operation<void> sw = commClient->start_writing(...);\n", i);
-				sw = commClient->start_writing(strOut.c_str(), strOut.length() + 1);
+                    // Writing
+                    print(PRI1, "one_client: i = %d: strOut = %s", i, strOut.c_str());
+                    print(PRI1, "one_client: i = %d: async_operation<void> sw = commClient->start_writing(...);\n", i);
+                    sw = commClient->start_writing(strOut.c_str(), strOut.length() + 1);
+                }
+                break;
+                case 1: // We received a second request from the client (should be a stop request)
+                {
+                    print(PRI1, "one_client: i = %d: second request received from client\n", i);
 
-				if (nrOfFeedbacks > 0)
-				{
-					// Restart the timer of 1000 ms
-					// Timing
-					print(PRI1, "one_client: i = %d: st = commClient->start_timer(1000);\n", i);
-					st = commClient->start_timer(client_timer, 1000);
-				}
-				nrOfFeedbacks--;
-			}
-			break;
-			case 1: // We received a second request from the client (should be a stop request)
-			{
-				print(PRI1, "one_client: i = %d: second request received from client\n", i);
-				
-                // Stop the timer that was started to send the reply
-                print(PRI1, "one_client: client_timer.cancel();\n");
-                client_timer.cancel();
+                    // Stop the timer that was started to send the reply
+                    print(PRI1, "one_client: client_timer.cancel();\n");
+                    client_timer.cancel();
 
-				print(PRI1, "one_client: i = %d: std::string strIn2 = sr2.get_result();\n", i);
-				std::string strIn2 = sr2.get_result();
-				print(PRI1, "one_client: i = %d: strIn2 = %s", i, strIn2.c_str());
-				
-				done = true;
-				// Do not send a reply to the client
-			}
-			break;
-			case 2: // Write completed
-			{
-				print(PRI1, "one_client: i = %d: write completed\n", i);
-			}
-			break;
-			default:
-				print(PRI1, "one_client: i = %d: should not occur\n", i);
-			} // switch (i)
-		} // while (!done)
+                    print(PRI1, "one_client: i = %d: std::string strIn2 = sr2.get_result();\n", i);
+                    std::string strIn2 = sr2.get_result();
+                    print(PRI1, "one_client: i = %d: strIn2 = %s", i, strIn2.c_str());
 
-		print(PRI1, "one_client: co_await sw;\n");
-		co_await sw;
+                    done = true;
+                    // Do not send a reply to the client
+                }
+                break;
+                case 2: // Write completed
+                {
+                    print(PRI1, "one_client: i = %d: write completed\n", i);
+                    if (nrOfFeedbacks > 0)
+                    {
+                        // Restart the timer of 1000 ms
+                        // Timing
+                        print(PRI1, "one_client: i = %d: st = commClient->start_timer(1000);\n", i);
+                        st = commClient->start_timer(client_timer, 1000);
+                        nrOfFeedbacks--;
+                    }
+                    else
+                    {
+                        print(PRI1, "one_client: i = %d: done\n", i);
+                        done = true;
+                    }
+                }
+                break;
+                default:
+                    print(PRI1, "one_client: i = %d: should not occur\n", i);
+                } // switch (i)
+            } // while (!done)
+        }
 
-		// Without this delay there is an internal error on writing the string (onto a closed connection?)
-		print(PRI1, "one_client: st = commClient->start_timer(100);\n");
-		st = commClient->start_timer(client_timer, 100);
-		print(PRI1, "one_client: co_await st;\n");
-		co_await st;
+        if (nrOfFeedbacks == 0)
+        {
+            // We started a read operation, but in this case it has never been completed.
+            // Therefore, the client sends an ACK to complete the read operation.
+            print(PRI1, "one_client: std::string strIn2 = co_await sr2;\n");
+            std::string strIn2 = co_await sr2;
+            print(PRI1, "one_client: strIn2 = %s", strIn2.c_str());
+        }
 
-		// Closing
-		print(PRI1, "one_client: clientSession->close();\n");
-		commClient->stop();
-
-        // Without this delay there is an internal error on writing the string (onto a closed connection?)
         print(PRI1, "one_client: st = commClient->start_timer(100);\n");
         st = commClient->start_timer(client_timer, 100);
         print(PRI1, "one_client: co_await st;\n");
         co_await st;
+
+		// Closing
+		print(PRI1, "one_client: commClient->stop();\n");
+		commClient->stop();
 		
-		print(PRI1, "one_client: co_return;\n");
+		print(PRI1, "one_client: co_return;\n\n");
 		co_return;
 	}
 

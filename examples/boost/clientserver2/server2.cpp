@@ -6,7 +6,7 @@
  *
  * See README.md for further information.
  *
- * @author Johan Vanslembrouck (johan.vanslembrouck@gmail.com)
+ * @author Johan Vanslembrouck
  */
  
 #include <boost/asio/signal_set.hpp>
@@ -245,7 +245,7 @@ public:
         while (!done);
 
         // Closing
-        print(PRI1, "one_client: clientSession->close();\n");
+        print(PRI1, "one_client: commClient->stop();\n");
         commClient->stop();
         
         print(PRI1, "one_client: co_return;\n");

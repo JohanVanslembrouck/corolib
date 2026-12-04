@@ -23,6 +23,7 @@
 
 using namespace corolib;
 
+int firsttimeout = 20000;
 int secondtimeout = 5000;
 
 boost::asio::io_context ioContext;
@@ -93,74 +94,93 @@ public:
 		print(PRI1, "performAction: async_operation<void> st = start_timer(client_timer, timeout);\n");
 		async_operation<void> st = start_timer(client_timer, timeout);
 
-        print(PRI1, "performAction: when_any war(sr, st) ;\n");
-        when_any war(sr, st);
+        int counter = 0;
+        {
+            print(PRI1, "performAction: when_any war(sr, st) ;\n");
+            when_any war(sr, st);
 
-		int counter = 0;
-		bool done = false;
-		while (!done)
-		{
-			print(PRI1, "performAction: %d ---------------------------\n", counter);
+            bool done = false;
+            while (!done)
+            {
+                print(PRI1, "performAction: %d ---------------------------\n", counter);
 
-			print(PRI1, "performAction: int i = co_await war;\n");
-			int i = co_await war;
+                print(PRI1, "performAction: int i = co_await war;\n");
+                int i = co_await war;
 
-			switch (i)
-			{
-			case 0:
-			{
-				print(PRI1, "performAction: i = %d: reply has arrived\n", i);
-                std::string res = sr.get_result();
-				print(PRI1, "performAction: i = %d: sr.get_result() = %s", i, res.c_str());
-				
-				// Distinguish between feedback and result
-				std::string header = getHeader(res);
-				if (header.compare("FBK") == 0)
-				{
-					counter++;
-					print(PRI1, "performAction: i = %d: feedback %d has arrived\n", i, counter);
-					print(PRI1, "performAction: i = %d: async_operation<std::string> sr = start_reading();\n", i);
-					sr = start_reading();
-				}
-				else if (header.compare("RES") == 0)
-				{
-					print(PRI1, "performAction: client_timer.cancel();\n");
-					client_timer.cancel();
-					print(PRI1, "performAction: i = %d: reply has arrived in time\n", i);
-					done = true;
-				}
-				else
-				{
-					print(PRI1, "performAction: i = %d, unexpected answer %s received\n", i, header.c_str());
-				}
-			}
-			break;
-			case 1: 
-			{
-				// Timer has expired, send a cancel request to the server
-				print(PRI1, "performAction: i = %d: timer has expired, send a cancel request to the server\n", i);
+                switch (i)
+                {
+                case 0:
+                {
+                    print(PRI1, "performAction: i = %d: reply has arrived\n", i);
+                    std::string res = sr.get_result();
+                    print(PRI1, "performAction: i = %d: sr.get_result() = %s", i, res.c_str());
 
-				// Prepare the STOP request
-				std::string str1 = "STOP\n";
+                    // Distinguish between feedback and result
+                    std::string header = getHeader(res);
+                    if (header.compare("FBK") == 0)
+                    {
+                        counter++;
+                        print(PRI1, "performAction: i = %d: feedback %d has arrived\n", i, counter);
+                        print(PRI1, "performAction: i = %d: async_operation<std::string> sr = start_reading();\n", i);
+                        sr = start_reading();
+                    }
+                    else if (header.compare("RES") == 0)
+                    {
+                        print(PRI1, "performAction: client_timer.cancel();\n");
+                        client_timer.cancel();
+                        print(PRI1, "performAction: i = %d: reply has arrived in time\n", i);
+                        done = true;
+                    }
+                    else
+                    {
+                        print(PRI1, "performAction: i = %d, unexpected answer %s received\n", i, header.c_str());
+                    }
+                }
+                break;
+                case 1:
+                {
+                    // Timer has expired, send a cancel request to the server
+                    print(PRI1, "performAction: i = %d: timer has expired, send a cancel request to the server\n", i);
 
-				// Writing
-				print(PRI1, "performAction: i = %d: async_operation<void> sw2 = start_writing(...);\n", i);
-				async_operation<void> sw2 = start_writing(str1.c_str(), str1.length() + 1);
-				print(PRI1, "performAction: i = %d: co_await sw2;\n", i);
-				co_await sw2;
+                    // Prepare the STOP request
+                    std::string str1 = "STOP\n";
 
-				// Start a timer of 500 ms
-				// Timing
-				print(PRI1, "performAction: i = %d: st = start_timer(500);\n", i);
-				st = start_timer(client_timer, 500);
-				
-				done = true;
-			}
-			break;
-			default:
-				print(PRI1, "performAction: i = %d: should not occur\n", i);
-			}
-		}
+                    // Writing
+                    print(PRI1, "performAction: i = %d: async_operation<void> sw2 = start_writing(...);\n", i);
+                    async_operation<void> sw2 = start_writing(str1.c_str(), str1.length() + 1);
+                    print(PRI1, "performAction: i = %d: co_await sw2;\n", i);
+                    co_await sw2;
+
+                    // Start a timer of 500 ms
+                    // Timing
+                    print(PRI1, "performAction: i = %d: st = start_timer(500);\n", i);
+                    st = start_timer(client_timer, 500);
+
+                    done = true;
+                }
+                break;
+                default:
+                    print(PRI1, "performAction: i = %d: should not occur\n", i);
+                }
+            }
+        }
+
+        if (counter == 10)
+        {
+            // Prepare the ACK request
+            std::string str1 = "ACK\n";
+
+            // Writing
+            print(PRI1, "performAction: async_operation<void> sw2 = start_writing(...);\n");
+            async_operation<void> sw2 = start_writing(str1.c_str(), str1.length() + 1);
+            print(PRI1, "performAction: co_await sw2;\n");
+            co_await sw2;
+        }
+
+        print(PRI1, "performAction: async_operation<void> st = start_timer(client_timer, timeout);\n");
+        async_operation<void> st2 = start_timer(client_timer, 100);
+        co_await st2;
+        
 
 		print(PRI1, "performAction: co_return 0;\n");
 		co_return 0;
@@ -199,16 +219,16 @@ public:
 			}
 
 			// The server waits 1000 ms before sending either a feedback or the response.
-			print(PRI1, "mainflow: async_task<int> pA = performAction(%d);\n", (i % 2) ? 20000 : secondtimeout);
-			async_task<int> pA = performAction((i % 2) ? 20000 : secondtimeout);
+			print(PRI1, "mainflow: async_task<int> pA = performAction(%d);\n", (i % 2) ? firsttimeout : secondtimeout);
+			async_task<int> pA = performAction((i % 2) ? firsttimeout : secondtimeout);
 			print(PRI1, "mainflow: co_await pA;\n");
 			co_await pA;
 
 			// Wait some time between iterations: timer has to be called before calling stop().
 			// Timing
 			steady_timer client_timer(ioContext);
-			print(PRI1, "mainflow: co_await start_timer(100);\n");
-			co_await start_timer(client_timer, 100);
+			print(PRI1, "mainflow: co_await start_timer(1000);\n");
+			co_await start_timer(client_timer, 1000);
 
 			// Closing
 			print(PRI1, "mainflow: stop();\n");
@@ -224,8 +244,15 @@ int main(int argc, char* argv[])
 {
 	set_priority(0x01);
 
-	if (argc == 2)
-		secondtimeout = atoi(argv[1]);
+    if (argc == 3)
+    {
+        firsttimeout = atoi(argv[1]);
+        secondtimeout = atoi(argv[2]);
+    }
+    else if (argc == 2)
+    {
+        secondtimeout = atoi(argv[1]);
+    }
 
 	print(PRI1, "main: ClientApp c1(ioContext, ep);\n");
 	ClientApp c1(ioContext, ep);

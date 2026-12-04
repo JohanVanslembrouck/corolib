@@ -246,7 +246,7 @@ public:
         while (!done);
 
         // Closing
-        print(PRI1, "one_client: clientSession->close();\n");
+        print(PRI1, "one_client: commClient->stop();\n");
         commClient->stop();
         
         print(PRI1, "one_client: co_return 0;\n");
