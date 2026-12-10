@@ -106,6 +106,7 @@
 #define DECLARE_MOVE_CONSTRUCTORS_AS_DELETED 0
 #define DECLARE_MOVE_ASSIGMENT_OPERATORS_AS_DELETED 0
 
+// See explanation below for the following 4 definitions.
 #define USE_COROUTINE_PROMISE_TYPE_LINK_ADMIN 0
 #define USE_RESULT_FROM_COROUTINE_OBJECT 0
 
@@ -136,13 +137,22 @@ Combinations: (impossible cases are marked X)            9   X   X   X  13   X  
 
 X = impossible combination
 
-FINAL_AWAITER selection
------------------------
+FINAL_AWAITER_AWAIT_SUSPEND selection
+-------------------------------------
 USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL and USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE
-cannot be 1 at the same time.
+should not be 1 at the same time (USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL takes precedence).
 
 To use symmetric transfer, set USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE to 1 
 and USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL to 0.
+
+preprocessor directive				 				        final_awaiter::await_suspend has return type ...
+------------------------------------------------------------------------------------------------------------
+USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL    ( =1 )      bool
+USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE  ( =1 )      std::coroutine_handle<>
+USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_VOID    (implicit)	void
+
+USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_VOID is implicitly defined and corresponds to
+USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL and USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE both being 0.
 
 USE_COROUTINE_PROMISE_TYPE_LINK_ADMIN and USE_RESULT_FROM_COROUTINE_OBJECT
 --------------------------------------------------------------------------
@@ -181,6 +191,26 @@ Use combinations 9, 13 or 15 only, with 9 being the preferred solution.
 
 */
 
+#define USE_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL 0
+#define USE_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE 0
+
+/*
+
+AWAITER_AWAIT_SUSPEND selection
+-------------------------------
+USE_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL and USE_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE
+should not be 1 at the same time (USE_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL takes precedence).
+
+preprocessor directive				 		            awaiter::await_suspend has return type ...
+--------------------------------------------------------------------------------------------------
+USE_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL      ( =1 )      bool
+USE_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE	( =1 )      std::coroutine_handle<>
+USE_AWAITER_AWAIT_SUSPEND_RETURNS_VOID 		(implicit)  void
+
+USE_AWAITER_AWAIT_SUSPEND_RETURNS_VOID is implicitly defined and corresponds to
+USE_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL and USE_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE both being 0.
+
+*/
 
 /**
 Overview of possible and used combinations for await_ready, await_suspend and await_resume
@@ -194,9 +224,11 @@ async_task | async_ltask
         await_ready             bool                        return value is calculated
         await_suspend           void                        async_task: (no resumption from here)
                                                             async_ltask: m_async_ltask.m_coro_handle.resume();
-                                bool                        this variant is not used
-                                std::coroutine_handle<>     this variant is not used
-        await_resume            TYPE or void
+                                bool                        async_task: (no resumption from here)
+															async_ltask: m_async_ltask.m_coro_handle.resume();
+                                std::coroutine_handle<>     async_task: return std::noop_coroutine;
+															async_ltask: return m_async_ltask.m_coro_handle;
+        await_resume            TYPE or void				
 
     promise_type
         initial_awaiter                                     std::suspend_never (async_task)
@@ -227,45 +259,19 @@ async_task | async_ltask
 namespace corolib
 {
     // ---------------------------------------------------------------------
-    // final_awaiter_XXX
+    // final_awaiter
     // ---------------------------------------------------------------------
 
-    // final_awaiter_void::await_suspend(...) has void as return type
     template<typename handle_type_own>
-    struct final_awaiter_void : public final_awaiter_tracker
+    struct final_awaiter : public final_awaiter_tracker
     {
         bool await_ready() noexcept
         {
-            clprint(PRI2, "%p: final_awaiter_void::await_ready()\n", this);
+            clprint(PRI2, "%p: final_awaiter::await_ready()\n", this);
             return false;
         }
-
-        void await_suspend(handle_type_own h) noexcept
-        {
-            clprint(PRI2, "%p: final_awaiter_void::await_suspend()\n"
-                "\th.promise().m_continuation = %p\n"
-                "\t(will resume if != nullptr)\n",
-                this, h.promise().m_continuation);
-            if (h.promise().m_continuation)
-                h.promise().m_continuation.resume();
-        }
-
-        void await_resume() noexcept
-        {
-            clprint(PRI2, "%p: final_awaiter_void::await_resume()\n", this);
-        }
-    };
-
-    // final_awaiter_bool::await_suspend(...) has bool as return type
-    template<typename handle_type_own>
-    struct final_awaiter_bool : public final_awaiter_tracker
-    {
-        bool await_ready() const noexcept
-        {
-            clprint(PRI2, "%p: final_awaiter_bool::await_ready()\n", this);
-            return false;
-        }
-
+		
+#if USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL
         bool await_suspend(handle_type_own h) noexcept
         {
             clprint(PRI2, "%p: final_awaiter_bool::await_suspend()\n"
@@ -276,26 +282,10 @@ namespace corolib
                 h.promise().m_continuation.resume();
             return true;
         }
-
-        void await_resume() noexcept
-        {
-            clprint(PRI2, "%p: final_awaiter_bool::await_resume()\n", this);
-        }
-    };
-
-    // final_awaiter_coroutine_handle::await_suspend(...) has std::coroutine_handle<> as return type
-    template<typename handle_type_own>
-    struct final_awaiter_coroutine_handle : public final_awaiter_tracker
-    {
-        bool await_ready() noexcept
-        {
-            clprint(PRI2, "%p: final_awaiter_coroutine_handle::await_ready()\n", this);
-            return false;
-        }
-
+#elif USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE
         std::coroutine_handle<> await_suspend(handle_type_own h) noexcept
         {
-            clprint(PRI2, "%p: final_awaiter_coroutine_handle::await_suspend()\n"
+            clprint(PRI2, "%p: final_awaiter::await_suspend()\n"
                 "\th.promise().m_continuation = %p\n"
                 "\t(will resume if != nullptr)\n",
                 this, h.promise().m_continuation);
@@ -304,10 +294,20 @@ namespace corolib
             else
                 return std::noop_coroutine();
         }
-
+#else
+        void await_suspend(handle_type_own h) noexcept
+        {
+            clprint(PRI2, "%p: final_awaiter::await_suspend()\n"
+                "\th.promise().m_continuation = %p\n"
+                "\t(will resume if != nullptr)\n",
+                this, h.promise().m_continuation);
+            if (h.promise().m_continuation)
+                h.promise().m_continuation.resume();
+        } 
+#endif
         void await_resume() noexcept
         {
-            clprint(PRI2, "%p: final_awaiter_coroutine_handle::await_resume()\n", this);
+            clprint(PRI2, "%p: final_awaiter::await_resume()\n", this);
         }
     };
 
@@ -905,11 +905,27 @@ namespace corolib
                     return ready;
                 }
 
+#if USE_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL
+                bool await_suspend(std::coroutine_handle<> h)
+                {
+                    clprint(PRI2, "%p: async_task<TYPE>::await_suspend(std::coroutine_handle<> h)\n", this);
+                    m_async_task.m_coro_handle.promise().m_continuation = h;
+                    return true;
+                }
+#elif USE_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE
+                std::coroutine_handle<> await_suspend(std::coroutine_handle<> h)
+                {
+                    clprint(PRI2, "%p: async_task<TYPE>::await_suspend(std::coroutine_handle<> h)\n", this);
+                    m_async_task.m_coro_handle.promise().m_continuation = h;
+                    return std::noop_coroutine();
+                }
+#else
                 void await_suspend(std::coroutine_handle<> h)
                 {
                     clprint(PRI2, "%p: async_task<TYPE>::await_suspend(std::coroutine_handle<> h)\n", this);
                     m_async_task.m_coro_handle.promise().m_continuation = h;
                 }
+#endif
 
 #if USE_RVALUE_REFERENCE_RETURN_TYPE
                 TYPE&& await_resume()
@@ -956,25 +972,12 @@ namespace corolib
                 return std::suspend_never{};
             }
 
-#if USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL
-            auto final_suspend() noexcept
+			auto final_suspend() noexcept
             {
                 clprint(PRI2, "%p: async_task<TYPE>::promise_type::final_suspend()\n", this);
-                return final_awaiter_bool<handle_type_own>{};
+                return final_awaiter<handle_type_own>{};
             }
-#elif USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE
-            auto final_suspend() noexcept
-            {
-                clprint(PRI2, "%p: async_task<TYPE>::promise_type::final_suspend()\n", this);
-                return final_awaiter_coroutine_handle<handle_type_own>{};
-            }
-#else
-            auto final_suspend() noexcept
-            {
-                clprint(PRI2, "%p: async_task<TYPE>::promise_type::final_suspend()\n", this);
-                return final_awaiter_void<handle_type_own>{};
-            }
-#endif
+
         }; // struct promise_type
 
     }; // template<typename TYPE> class async_task
@@ -1041,6 +1044,26 @@ namespace corolib
                     return ready;
                 }
 
+#if USE_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL
+                bool await_suspend(std::coroutine_handle<> h)
+                {
+                    clprint(PRI2, "%p: async_ltask<TYPE>::await_suspend(std::coroutine_handle<> h = %p)\n", this, h);
+                    m_async_ltask.m_coro_handle.promise().m_continuation = h;
+                    clprint(PRI2, "%p: async_ltask<TYPE>::await_suspend(std::coroutine_handle<> h)\n"
+                        "\tm_async_ltask.m_coro_handle.resume(); \n", this);
+                    m_async_ltask.m_coro_handle.resume();
+                    return true;
+                }
+#elif USE_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE
+                std::coroutine_handle<> await_suspend(std::coroutine_handle<> h)
+                {
+                    clprint(PRI2, "%p: async_ltask<TYPE>::await_suspend(std::coroutine_handle<> h = %p)\n", this, h);
+                    m_async_ltask.m_coro_handle.promise().m_continuation = h;
+                    clprint(PRI2, "%p: async_ltask<TYPE>::await_suspend(std::coroutine_handle<> h)\n"
+                        "\tm_async_ltask.m_coro_handle.resume(); \n", this);
+                    return m_async_ltask.m_coro_handle;
+                }
+#else
                 void await_suspend(std::coroutine_handle<> h)
                 {
                     clprint(PRI2, "%p: async_ltask<TYPE>::await_suspend(std::coroutine_handle<> h = %p)\n", this, h);
@@ -1049,6 +1072,7 @@ namespace corolib
                                   "\tm_async_ltask.m_coro_handle.resume(); \n", this);
                     m_async_ltask.m_coro_handle.resume();
                 }
+#endif
 
 #if USE_RVALUE_REFERENCE_RETURN_TYPE
                 TYPE&& await_resume()
@@ -1095,25 +1119,12 @@ namespace corolib
                 return std::suspend_always{};
             }
 
-#if USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL
-            auto final_suspend() noexcept
+			auto final_suspend() noexcept
             {
                 clprint(PRI2, "%p: async_task<TYPE>::promise_type::final_suspend()\n", this);
-                return final_awaiter_bool<handle_type_own>{};
+                return final_awaiter<handle_type_own>{};
             }
-#elif USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE
-            auto final_suspend() noexcept
-            {
-                clprint(PRI2, "%p: async_task<TYPE>::promise_type::final_suspend()\n", this);
-                return final_awaiter_coroutine_handle<handle_type_own>{};
-            }
-#else
-            auto final_suspend() noexcept
-            {
-                clprint(PRI2, "%p: async_task<TYPE>::promise_type::final_suspend()\n", this);
-                return final_awaiter_void<handle_type_own>{};
-            }
-#endif
+
         }; // struct promise_type
 
     }; // template<typename TYPE> class async_ltask
@@ -1329,11 +1340,27 @@ namespace corolib
                     return ready;
                 }
 
+#if USE_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL
+                bool await_suspend(std::coroutine_handle<> h)
+                {
+                    clprint(PRI2, "%p: async_task<void>::await_suspend(std::coroutine_handle<> h)\n", this);
+                    m_async_task.m_coro_handle.promise().m_continuation = h;
+                    return true;
+                }
+#elif USE_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE
+                std::coroutine_handle<> await_suspend(std::coroutine_handle<> h)
+                {
+                    clprint(PRI2, "%p: async_task<void>::await_suspend(std::coroutine_handle<> h)\n", this);
+                    m_async_task.m_coro_handle.promise().m_continuation = h;
+                    return std::noop_coroutine();
+                }
+#else
                 void await_suspend(std::coroutine_handle<> h)
                 {
                     clprint(PRI2, "%p: async_task<void>::await_suspend(std::coroutine_handle<> h)\n", this);
                     m_async_task.m_coro_handle.promise().m_continuation = h;
                 }
+#endif
 
                 void await_resume()
                 {
@@ -1369,25 +1396,12 @@ namespace corolib
                 return std::suspend_never{};
             }
 
-#if USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL
-            auto final_suspend() noexcept
+			auto final_suspend() noexcept
             {
-                clprint(PRI2, "%p: async_task<void>::promise_type::final_suspend()\n", this);
-                return final_awaiter_bool<handle_type_own>{};
+                clprint(PRI2, "%p: async_task<TYPE>::promise_type::final_suspend()\n", this);
+                return final_awaiter<handle_type_own>{};
             }
-#elif USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE
-            auto final_suspend() noexcept
-            {
-                clprint(PRI2, "%p: async_task<void>::promise_type::final_suspend()\n", this);
-                return final_awaiter_coroutine_handle<handle_type_own>{};
-            }
-#else
-            auto final_suspend() noexcept
-            {
-                clprint(PRI2, "%p: async_task<void>::promise_type::final_suspend()\n", this);
-                return final_awaiter_void<handle_type_own>{};
-            }
-#endif
+
         }; // struct promise_type
 
     }; // template<> class async_task<void>
@@ -1453,6 +1467,26 @@ namespace corolib
                     return ready;
                 }
 
+#if USE_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL
+                bool await_suspend(std::coroutine_handle<> h)
+                {
+                    clprint(PRI2, "%p: async_ltask<void>::await_suspend(std::coroutine_handle<> h)\n", this);
+                    m_async_ltask.m_coro_handle.promise().m_continuation = h;
+                    clprint(PRI2, "%p: async_ltask<void>::await_suspend(std::coroutine_handle<> h)\n"
+                        "\tm_async_ltask.m_coro_handle.resume()\n", this);
+                    m_async_ltask.m_coro_handle.resume();
+                    return true;
+                }
+#elif USE_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE
+                std::coroutine_handle<> await_suspend(std::coroutine_handle<> h)
+                {
+                    clprint(PRI2, "%p: async_ltask<void>::await_suspend(std::coroutine_handle<> h)\n", this);
+                    m_async_ltask.m_coro_handle.promise().m_continuation = h;
+                    clprint(PRI2, "%p: async_ltask<void>::await_suspend(std::coroutine_handle<> h)\n"
+                        "\tm_async_ltask.m_coro_handle.resume()\n", this);
+                    return m_async_ltask.m_coro_handle;
+                }
+#else
                 void await_suspend(std::coroutine_handle<> h)
                 {
                     clprint(PRI2, "%p: async_ltask<void>::await_suspend(std::coroutine_handle<> h)\n", this);
@@ -1461,6 +1495,7 @@ namespace corolib
                                   "\tm_async_ltask.m_coro_handle.resume()\n", this);
                     m_async_ltask.m_coro_handle.resume();
                 }
+#endif
 
                 void await_resume()
                 {
@@ -1496,25 +1531,12 @@ namespace corolib
                 return std::suspend_always{};
             }
 
-#if USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_BOOL
-            auto final_suspend() noexcept
+			auto final_suspend() noexcept
             {
-                clprint(PRI2, "%p: async_task<void>::promise_type::final_suspend()\n", this);
-                return final_awaiter_bool<handle_type_own>{};
+                clprint(PRI2, "%p: async_task<TYPE>::promise_type::final_suspend()\n", this);
+                return final_awaiter<handle_type_own>{};
             }
-#elif USE_FINAL_AWAITER_AWAIT_SUSPEND_RETURNS_HANDLE
-            auto final_suspend() noexcept
-            {
-                clprint(PRI2, "%p: async_task<void>::promise_type::final_suspend()\n", this);
-                return final_awaiter_coroutine_handle<handle_type_own>{};
-            }
-#else
-            auto final_suspend() noexcept
-            {
-                clprint(PRI2, "%p: async_task<void>::promise_type::final_suspend()\n", this);
-                return final_awaiter_void< handle_type_own>{};
-            }
-#endif
+
         }; // struct promise_type
 
     }; // template<> class async_ltask<void> 
