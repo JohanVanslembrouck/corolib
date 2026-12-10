@@ -104,6 +104,14 @@ if exist ..\out\build\x64-Debug\examples\grpc\cpp\ (
     echo "set(GRPC_INSTALLED TRUE)" in CMakeList.txt and rebuild.
 )
 
+if exist ..\out\build\x64-Debug\examples\libevent\ (
+    echo copying files to ..\out\build\x64-Debug\examples\libevent\ subdirectories.
+    copy ..\examples\libevent\sample\run.bat ..\out\build\x64-Debug\examples\libevent\sample\.
+) else (
+    echo ..\out\build\x64-Debug\examples\libevent\ does not exist.
+    echo "set(LIBEVENT_INSTALLED TRUE)" in CMakeList.txt and rebuild.
+)
+
 if exist ..\out\build\x64-Debug\studies\ (
     echo copying files to ..\out\build\x64-Debug\studies\ subdirectories.
     copy ..\studies\cfsms\run.bat ..\out\build\x64-Debug\studies\cfsms\.

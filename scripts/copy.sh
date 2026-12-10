@@ -124,6 +124,15 @@ else
     echo "set(GRPC_INSTALLED TRUE) in CMakeList.txt and rebuild."
 fi
 
+if [ -d "../../corolib-build/examples/libevent/" ]; then
+    echo "copying files to ../../corolib-build/examples/libevent/ subdirectories"
+    cp ../examples/libevent/sample/run.sh ../../corolib-build/examples/libevent/sample/.
+    chmod ug+x ../../corolib-build/examples/libevent/sample/run.sh
+else
+    echo "../../corolib-build/examples/libevent/ does not exist."
+    echo "set(LIBEVENT_INSTALLED TRUE) in CMakeList.txt and rebuild."
+fi
+
 if [ -d "../../corolib-build/studies/" ]; then
     echo "copying files to ../../corolib-build/studies/ subdirectories."
 
