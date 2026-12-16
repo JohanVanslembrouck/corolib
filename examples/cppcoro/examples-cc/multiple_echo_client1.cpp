@@ -14,7 +14,6 @@
 #include <cppcoro/sync_wait.hpp>
 #include <cppcoro/on_scope_exit.hpp>
 #include <cppcoro/cancellation_source.hpp>
-#include <cppcoro/cancellation_token.hpp>
 #include <cppcoro/async_scope.hpp>
 
 #include "addressfile.hpp"

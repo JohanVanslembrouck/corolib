@@ -46,14 +46,15 @@ task<void> handleConnection(socket s)
     co_await s.disconnect();
  }
 
-task<> echoServer(io_service& ioSvc, cppcoro::net::socket& listeningSocket, cancellation_token ct)
+task<> echoServer(io_service& ioSvc, cppcoro::net::socket& listeningSocket, cancellation_token ct, int count)
 {
     async_scope connectionScope;
 
     std::exception_ptr ex;
     try
     {
-        while (true) {
+        // while (true) {
+        for (int i = 0; i < count; ++i) {
             auto acceptingSocket = socket::create_tcpv4(ioSvc);
             co_await listeningSocket.accept(acceptingSocket, ct);
             connectionScope.spawn(
@@ -167,7 +168,7 @@ void mainflow()
 			auto stopOnExit = on_scope_exit([&] { ioSvc.stop(); });
 			(void)co_await when_all(
 				manyEchoClients(ioSvc, listeningSocket, canceller, 20),
-				echoServer(ioSvc, listeningSocket, canceller.token()));
+				echoServer(ioSvc, listeningSocket, canceller.token(), 20));
 		}(),
 		[&]() -> task<>
 		{

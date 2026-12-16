@@ -9,6 +9,7 @@
 #include <cppcoro/io_service.hpp>
 #include <cppcoro/net/ipv4_endpoint.hpp>
 #include <cppcoro/net/socket.hpp>
+#include <cppcoro/on_scope_exit.hpp>
 
 #include <corolib/async_task.h>
 #include <corolib/when_all.h>
@@ -22,7 +23,13 @@ using namespace cppcoro::net;
 
 using namespace corolib;
 
-async_task<int> echoServer(io_service& ioSvc, socket& listeningSocket)
+#if USE_LAZY_START_TASKS
+#define task async_ltask
+#else
+#define task async_task
+#endif
+
+task<int> echoServer(io_service& ioSvc, socket& listeningSocket)
 {
     auto acceptingSocket_ = socket::create_tcpv4(ioSvc);
 
@@ -36,7 +43,6 @@ async_task<int> echoServer(io_service& ioSvc, socket& listeningSocket)
     do
     {
         bytesReceived = co_await acceptingSocket.recv(buffer, sizeof(buffer));
-
         if (bytesReceived > 0)
         {
             std::size_t bytesSent = 0;
@@ -57,7 +63,7 @@ async_task<int> echoServer(io_service& ioSvc, socket& listeningSocket)
     co_return 0;
 }
 
-async_task<int> receive(socket sock_)
+task<int> receive(socket sock_)
 {
     std::uint8_t buffer[100];
     std::uint64_t totalBytesReceived = 0;
@@ -84,7 +90,7 @@ async_task<int> receive(socket sock_)
     co_return 0;
 }
 
-async_task<int> send(socket sock_)
+task<int> send(socket sock_)
 {
     std::uint8_t buffer[100];
     std::size_t totalBytesSent = 0;
@@ -111,7 +117,7 @@ async_task<int> send(socket sock_)
     co_return 0;
 };
 
-async_task<int> echoClient(io_service& ioSvc, socket& listeningSocket)
+task<int> echoClient(io_service& ioSvc, socket& listeningSocket)
 {
     auto connectingSocket_ = socket::create_tcpv4(ioSvc);
     connectingSocket_.bind(ipv4_endpoint{});
@@ -119,8 +125,8 @@ async_task<int> echoClient(io_service& ioSvc, socket& listeningSocket)
 
     co_await connectingSocket.connect(listeningSocket.local_endpoint());
 
-    async_task<int> cl = send(connectingSocket_);
-    async_task<int> rc = receive(connectingSocket_);
+    task<int> cl = send(connectingSocket_);
+    task<int> rc = receive(connectingSocket_);
     co_await when_all(cl, rc);
 
     co_await connectingSocket.disconnect();
@@ -128,33 +134,48 @@ async_task<int> echoClient(io_service& ioSvc, socket& listeningSocket)
     co_return 0;
 }
 
-async_task<void> mainflow(io_service& ioSvc)
+task<int> task1(io_service& ioSvc, socket& listeningSocket)
 {
+    auto stopOnExit = on_scope_exit([&] { ioSvc.stop(); });
+
+    task<int> sr = echoServer(ioSvc, listeningSocket);
+    task<int> cl = echoClient(ioSvc, listeningSocket);
+    co_await when_all(sr, cl);
+    co_return 0;
+}
+
+task<int> task2(io_service& ioSvc)
+{
+    ioSvc.process_events();
+    co_return 0;
+}
+
+task<void> mainflow()
+{
+    io_service ioSvc;
+
     auto listeningSocket = socket::create_tcpv4(ioSvc);
 
     listeningSocket.bind(ipv4_endpoint{ ipv4_address::loopback(), 0 });
     listeningSocket.listen(3);
 
-    async_task<int> ts = echoServer(ioSvc, listeningSocket);
-    async_task<int> tc = echoClient(ioSvc, listeningSocket);
-    co_await when_all(ts, tc);
-
-    ioSvc.stop();
+    task<int> t1 = task1(ioSvc, listeningSocket);
+    task<int> t2 = task2(ioSvc);
+    co_await when_all(t1, t2);
 
     co_return;
 }
 
-void mainflow()
+void mainflow1()
 {
-    io_service ioSvc;
-    async_task<void> t = mainflow(ioSvc);
-    ioSvc.process_events();
+    task<void> t = mainflow();
+    t.start();
     t.wait();
 }
 
 int main()
 {
     set_print_level(0x01);      // Use 0x03 to follow the flow in corolib
-    mainflow();
+    mainflow1();
     return 0;
 }

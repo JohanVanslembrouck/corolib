@@ -10,6 +10,7 @@
 #include <cppcoro/read_only_file.hpp>
 #include <cppcoro/write_only_file.hpp>
 #include <cppcoro/read_write_file.hpp>
+#include <cppcoro/on_scope_exit.hpp>
 
 #include <corolib/async_task.h>
 #include <corolib/when_all.h>
@@ -32,7 +33,13 @@ using namespace corolib;
 
 cppcoro_wrapper cc_wrapper;
 
-async_task<void> write(cppcoro::io_service& ioService, std::filesystem::path& filePath)
+#if USE_LAZY_START_TASKS
+#define task async_ltask
+#else
+#define task async_task
+#endif
+
+task<void> write(cppcoro::io_service& ioService, std::filesystem::path& filePath)
 {
     std::printf(" starting write\n"); std::fflush(stdout);
     { // Without this extra scope, the application may sometimes abort. FFS.
@@ -54,11 +61,10 @@ async_task<void> write(cppcoro::io_service& ioService, std::filesystem::path& fi
             co_await wofw.write(chunk * sizeof(buffer), buffer, sizeof(buffer));
         }
     }
-
     co_return;
 }
 
-async_task<void> read(cppcoro::io_service& ioService, std::filesystem::path& filePath)
+task<void> read(cppcoro::io_service& ioService, std::filesystem::path& filePath)
 {
     std::printf(" starting read\n"); std::fflush(stdout);
     { // Without this extra scope, the application may sometimes abort. FFS.
@@ -81,40 +87,49 @@ async_task<void> read(cppcoro::io_service& ioService, std::filesystem::path& fil
             }
         }
     }
- 
     co_return;
 }
 
-async_task<int> task1(cppcoro::io_service& ioService, std::filesystem::path& filePath)
+task<int> task1(cppcoro::io_service& ioService, std::filesystem::path& filePath)
 {
+    auto stopOnExit = cppcoro::on_scope_exit([&] { ioService.stop(); });
     co_await write(ioService, filePath);
     co_await read(ioService, filePath);
     co_return 0;
 }
 
-async_task<void> mainflow(cppcoro::io_service& ioService)
+task<int> task2(cppcoro::io_service& ioService)
+{
+    ioService.process_events();
+    co_return 0;
+}
+
+task<void> mainflow()
 {
     temp_dir_fixture temp_dir_fixture_;
 
 	auto filePath = temp_dir_fixture_.temp_dir() / "foo";
     std::cout << "mainflow: filePath = " << filePath << "\n";
 
-    co_await task1(ioService, filePath);
-    ioService.stop();
+    cppcoro::io_service ioService;
+
+    task<int> t1 = task1(ioService, filePath);
+    task<int> t2 = task2(ioService);
+    co_await when_all(t1, t2);
+
     co_return;
 }
 
-void mainflow()
+void mainflow1()
 {
-    cppcoro::io_service ioSvc;
-    async_task<void> t = mainflow(ioSvc);
-    ioSvc.process_events();
+    task<void> t = mainflow();
+    t.start();
     t.wait();
 }
 
 int main()
 {
     set_print_level(0x01);      // Use 0x03 to follow the flow in corolib
-    mainflow();
+    mainflow1();
 	return 0;
 }

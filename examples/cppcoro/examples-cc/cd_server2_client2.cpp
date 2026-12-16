@@ -38,6 +38,19 @@ task<int> client(io_service& ioSvc, ip_endpoint& serverAddress)
     co_return 0;
 }
 
+task<int> task1(io_service& ioSvc, task<int>& serverTask, task<int>& clientTask)
+{
+    auto stopOnExit = on_scope_exit([&] { ioSvc.stop(); });
+    (void)co_await when_all(std::move(serverTask), std::move(clientTask));
+    co_return 0;
+}
+
+task<int> task2(io_service& ioSvc)
+{
+    ioSvc.process_events();
+    co_return 0;
+}
+
 // TEST_CASE("TCP/IPv4 connect/disconnect")
 void mainflow()
 {
@@ -58,6 +71,10 @@ void mainflow()
     task<int> clientTask = client(ioSvc, serverAddress);
 
     (void)sync_wait(when_all(
+        task1(ioSvc, serverTask, clientTask),
+        task2(ioSvc)));
+#if 0
+    (void)sync_wait(when_all(
         [&]() -> task<int>
         {
             auto stopOnExit = on_scope_exit([&] { ioSvc.stop(); });
@@ -69,6 +86,7 @@ void mainflow()
             ioSvc.process_events();
             co_return 0;
         }()));
+#endif
 }
 
 int main()

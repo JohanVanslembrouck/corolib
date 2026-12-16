@@ -14,7 +14,6 @@
 #include <cppcoro/sync_wait.hpp>
 #include <cppcoro/on_scope_exit.hpp>
 #include <cppcoro/cancellation_source.hpp>
-#include <cppcoro/cancellation_token.hpp>
 #include <cppcoro/async_scope.hpp>
 
 #include "addressfile.hpp"
@@ -94,19 +93,6 @@ task<void> manyEchoClients(io_service& ioSvc, ipv4_endpoint& serverAddress, canc
     }
 
     co_await when_all(std::move(clientTasks));
-}
-
-task<int> task1(io_service& ioSvc, ipv4_endpoint& serverAddress, cancellation_source& canceller, int count)
-{
-    auto stopOnExit = on_scope_exit([&] { ioSvc.stop(); });
-    co_await manyEchoClients(ioSvc, serverAddress, canceller, 20);
-    co_return 0;
-}
-
-task<int> task2(io_service& ioSvc)
-{
-    ioSvc.process_events();
-    co_return 0;
 }
 
 //TEST_CASE("send/recv TCP/IPv4 many connections")

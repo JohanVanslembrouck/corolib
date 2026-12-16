@@ -1,46 +1,97 @@
+REM Eager start tasks
+REM -----------------
 
-cl-cd_server2_client2.exe
-timeout /t 1 /nobreak >nul
-
-START /B cl-cd_server2.exe > cl-cd_server2.txt 2>&1
-timeout /t 1 /nobreak >nul
-cl-cd_client2.exe
-timeout /t 1 /nobreak >nul
-type cl-cd_server2.txt
+cle-cd_server2_client2.exe
 timeout /t 1 /nobreak >nul
 
-REM taskkill /im cl-cd_server2.exe /f /t
-
-cl-echo_server2_client2.exe
+START /B cle-cd_server2.exe > cle-cd_server2.txt 2>&1
+timeout /t 1 /nobreak >nul
+cle-cd_client2.exe
+timeout /t 1 /nobreak >nul
+type cle-cd_server2.txt
 timeout /t 1 /nobreak >nul
 
-START /B cl-echo_server2.exe > cl-echo_server2.txt 2>&1
-timeout /t 1 /nobreak >nul
-cl-echo_client2.exe
-timeout /t 1 /nobreak >nul
-type cl-echo_server2.txt
+REM taskkill /im cle-cd_server2.exe /f /t
+
+cle-echo_server2_client2.exe
 timeout /t 1 /nobreak >nul
 
-REM taskkill /im cl-echo_server2.exe /f /t
+START /B cle-echo_server2.exe > cle-echo_server2.txt 2>&1
+timeout /t 1 /nobreak >nul
+cle-echo_client2.exe
+timeout /t 1 /nobreak >nul
+type cle-echo_server2.txt
+timeout /t 1 /nobreak >nul
 
-REM cl-multiple_echo_server2_client2.exe
+REM taskkill /im cle-echo_server2.exe /f /t
+
+REM cle-multiple_echo_server2_client2.exe
 REM timeout /t 1 /nobreak >nul
 
-REM START /B cl-multiple_echo_server2.exe > cl-multiple_echo_server2.txt 2>&1
+REM START /B cle-multiple_echo_server2.exe > cle-multiple_echo_server2.txt 2>&1
 REM timeout /t 1 /nobreak >nul
-REM cl-multiple_echo_client2.exe
+REM cle-multiple_echo_client2.exe
 REM timeout /t 1 /nobreak >nul
-REM type cl-multiple_echo_server2.txt
+REM type cle-multiple_echo_server2.txt
 REM timeout /t 1 /nobreak >nul
 
-cl-udp_server2_client2.exe
+cle-udp_server2_client2.exe
 timeout /t 1 /nobreak >nul
 
-START /B cl-udp_server2.exe > cl-udp_server2.txt 2>&1
+START /B cle-udp_server2.exe > cle-udp_server2.txt 2>&1
 timeout /t 1 /nobreak >nul
-cl-udp_client2.exe
+cle-udp_client2.exe
 timeout /t 1 /nobreak >nul
-type cl-udp_server2.txt
+type cle-udp_server2.txt
 timeout /t 1 /nobreak >nul
 
-cl-file_write_read2.exe
+cle-file_write_read2.exe
+
+REM Lazy start tasks
+REM ----------------
+
+cll-cd_server2_client2.exe
+timeout /t 1 /nobreak >nul
+
+START /B cll-cd_server2.exe > cll-cd_server2.txt 2>&1
+timeout /t 1 /nobreak >nul
+cll-cd_client2.exe
+timeout /t 1 /nobreak >nul
+type cll-cd_server2.txt
+timeout /t 1 /nobreak >nul
+
+REM taskkill /im cll-cd_server2.exe /f /t
+
+cll-echo_server2_client2.exe
+timeout /t 1 /nobreak >nul
+
+START /B cll-echo_server2.exe > cll-echo_server2.txt 2>&1
+timeout /t 1 /nobreak >nul
+cll-echo_client2.exe
+timeout /t 1 /nobreak >nul
+type cll-echo_server2.txt
+timeout /t 1 /nobreak >nul
+
+REM taskkill /im cll-echo_server2.exe /f /t
+
+REM cll-multiple_echo_server2_client2.exe
+REM timeout /t 1 /nobreak >nul
+
+REM START /B cll-multiple_echo_server2.exe > cll-multiple_echo_server2.txt 2>&1
+REM timeout /t 1 /nobreak >nul
+REM cll-multiple_echo_client2.exe
+REM timeout /t 1 /nobreak >nul
+REM type cll-multiple_echo_server2.txt
+REM timeout /t 1 /nobreak >nul
+
+cll-udp_server2_client2.exe
+timeout /t 1 /nobreak >nul
+
+START /B cll-udp_server2.exe > cll-udp_server2.txt 2>&1
+timeout /t 1 /nobreak >nul
+cll-udp_client2.exe
+timeout /t 1 /nobreak >nul
+type cll-udp_server2.txt
+timeout /t 1 /nobreak >nul
+
+cll-file_write_read2.exe

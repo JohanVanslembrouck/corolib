@@ -12,7 +12,6 @@
 #include <cppcoro/task.hpp>
 #include <cppcoro/on_scope_exit.hpp>
 #include <cppcoro/cancellation_source.hpp>
-#include <cppcoro/cancellation_token.hpp>
 #include <cppcoro/async_scope.hpp>
 
 #include <corolib/async_task.h>
@@ -28,7 +27,13 @@ using namespace cppcoro::net;
 
 using namespace corolib;
 
-async_task<void> receive(socket sock_)
+#if USE_LAZY_START_TASKS
+#define task async_ltask
+#else
+#define task async_task
+#endif
+
+task<void> receive(socket sock_)
 {
     std::uint8_t buffer[100];
     std::uint64_t totalBytesReceived = 0;
@@ -44,6 +49,7 @@ async_task<void> receive(socket sock_)
             std::uint8_t expectedByte = 'a' + (byteIndex % 26);
             CHECK(buffer[i] == expectedByte);
         }
+
         totalBytesReceived += bytesReceived;
     } while (bytesReceived > 0);
 
@@ -51,7 +57,7 @@ async_task<void> receive(socket sock_)
     std::cout << "Received " << totalBytesReceived << " bytes\n";
 }
 
-async_task<void> send(socket sock_)
+task<void> send(socket sock_)
 {
     std::uint8_t buffer[100];
 
@@ -73,31 +79,30 @@ async_task<void> send(socket sock_)
     sock.close_send();
 }
 
-async_task<void> echoClient(io_service& ioSvc, ipv4_endpoint& serverAddress)
+task<void> echoClient(io_service& ioSvc, ipv4_endpoint& serverAddress)
 {
     auto connectingSocket_ = socket::create_tcpv4(ioSvc);
 
     connectingSocket_.bind(ipv4_endpoint{});
-    socket_wrapper connectingSocket(connectingSocket_);
 
+    socket_wrapper connectingSocket(connectingSocket_);
     co_await connectingSocket.connect(serverAddress);
 
-    async_task<void> cl = send(connectingSocket_);
-    async_task<void> rc = receive(connectingSocket_);
+    task<void> cl = send(connectingSocket_);
+    task<void> rc = receive(connectingSocket_);
     co_await when_all(cl, rc);
 
     co_await connectingSocket.disconnect();
 };
 
-async_task<void> manyEchoClients(io_service& ioSvc, ipv4_endpoint& serverAddress, cancellation_source& canceller, int count)
+task<void> manyEchoClients(io_service& ioSvc, ipv4_endpoint& serverAddress, cancellation_source& canceller, int count)
 {
     auto shutdownServerOnExit = on_scope_exit([&]
     {
-        printf("manyEchoClients: on_scope_exit\n");
         canceller.request_cancellation();
     });
 
-    std::vector<async_task<void>> clientTasks;
+    std::vector<task<void>> clientTasks;
     clientTasks.reserve(count);
 
     for (int i = 0; i < count; ++i)
@@ -108,70 +113,46 @@ async_task<void> manyEchoClients(io_service& ioSvc, ipv4_endpoint& serverAddress
     co_await when_all(clientTasks);
 };
 
-async_task<void> mainflow(io_service& ioSvc)
+task<void> task1(io_service& ioSvc, ipv4_endpoint& serverAddress, cancellation_source& canceller, int count)
 {
-    std::string serverAddressStr = readServerAddress();
-    std::optional<ipv4_endpoint> serverAddressAux = cppcoro::net::ipv4_endpoint::from_string(serverAddressStr);
-    ipv4_endpoint serverAddress = *serverAddressAux;
-
-    cancellation_source canceller;
-    int count = 20;
-
-    async_task<void> tc = manyEchoClients(ioSvc, serverAddress, canceller, count);
-    co_await tc;
-    ioSvc.stop();
+    auto stopOnExit = on_scope_exit([&] { ioSvc.stop(); });
+    co_await manyEchoClients(ioSvc, serverAddress, canceller, count);
     co_return;
 }
 
-async_task<void> task1(io_service& ioSvc, ipv4_endpoint& serverAddress, cancellation_source& canceller, int count)
-{
-    auto stopOnExit = on_scope_exit([&] { 
-        printf("task1: on_scope_exit\n");
-        ioSvc.stop();
-    });
-
-    async_task<void> tc = manyEchoClients(ioSvc, serverAddress, canceller, count);
-    co_await tc;
-    co_return;
-}
-
-async_task<void> task2(io_service& ioSvc)
+task<void> task2(io_service& ioSvc)
 {
     ioSvc.process_events();
     co_return;
 }
 
 //TEST_CASE("send/recv TCP/IPv4 many connections")
-async_task<void> mainflow2(io_service& ioSvc)
+task<void> mainflow()
 {
+    io_service ioSvc;
+
     std::string serverAddressStr = readServerAddress();
     std::optional<ipv4_endpoint> serverAddressAux = cppcoro::net::ipv4_endpoint::from_string(serverAddressStr);
     ipv4_endpoint serverAddress = *serverAddressAux;
 
 	cancellation_source canceller;
-    int count = 20;
 
-    async_task<void> t1 = task1(ioSvc, serverAddress, canceller, count);
-    async_task<void> t2 = task2(ioSvc);
+    task<void> t1 = task1(ioSvc, serverAddress, canceller, 20);
+    task<void> t2 = task2(ioSvc);
     co_await when_all(t1, t2);
     co_return;
 }
 
-void mainflow()
+void mainflow1()
 {
-    io_service ioSvc;
-#if 0
-    async_task<void> t = mainflow(ioSvc);
-    ioSvc.process_events();
-#else
-    async_task<void> t = mainflow2(ioSvc);
-#endif
+    task<void> t = mainflow();
+    t.start();
     t.wait();
 }
 
 int main()
 {
     set_print_level(0x01);      // Use 0x03 to follow the flow in corolib
-    mainflow();
+    mainflow1();
     return 0;
 }

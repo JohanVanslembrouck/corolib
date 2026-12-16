@@ -9,6 +9,7 @@
 #include <cppcoro/io_service.hpp>
 #include <cppcoro/net/ipv4_endpoint.hpp>
 #include <cppcoro/net/socket.hpp>
+#include <cppcoro/on_scope_exit.hpp>
 
 #include <corolib/async_task.h>
 #include <corolib/when_all.h>
@@ -23,7 +24,13 @@ using namespace cppcoro::net;
 
 using namespace corolib;
 
-async_task<int> receive(socket sock_)
+#if USE_LAZY_START_TASKS
+#define task async_ltask
+#else
+#define task async_task
+#endif
+
+task<int> receive(socket sock_)
 {
     std::uint8_t buffer[100];
     std::uint64_t totalBytesReceived = 0;
@@ -48,7 +55,7 @@ async_task<int> receive(socket sock_)
     co_return 0;
 }
 
-async_task<int> send(socket sock_)
+task<int> send(socket sock_)
 {
     std::uint8_t buffer[100];
     std::size_t totalBytesSent = 0;
@@ -75,47 +82,61 @@ async_task<int> send(socket sock_)
     co_return 0;
 }
 
-async_task<int> echoClient(io_service& ioSvc, ipv4_endpoint& serverAddress)
+task<int> echoClient(io_service& ioSvc, ipv4_endpoint& serverAddress)
 {
     socket connectingSocket_ = socket::create_tcpv4(ioSvc);
-    connectingSocket_.bind(ipv4_endpoint{});
-    socket_wrapper connectingSocket(connectingSocket_);
 
+    connectingSocket_.bind(ipv4_endpoint{});
+
+    socket_wrapper connectingSocket(connectingSocket_);
     co_await connectingSocket.connect(serverAddress);
 
-    async_task<int> cl = send(connectingSocket_);
-    async_task<int> rc = receive(connectingSocket_);
+    task<int> cl = send(connectingSocket_);
+    task<int> rc = receive(connectingSocket_);
     co_await when_all(cl, rc);
- 
-    co_await connectingSocket.disconnect();
 
-    ioSvc.stop();
+    co_await connectingSocket.disconnect();
 
     co_return 0;
 }
 
-async_task<void> mainflow(io_service& ioSvc)
+task<int> task1(io_service& ioSvc, ipv4_endpoint& serverAddress)
 {
+    auto stopOnExit = on_scope_exit([&] { ioSvc.stop(); });
+    co_await echoClient(ioSvc, serverAddress);
+    co_return 0;
+}
+
+task<int> task2(io_service& ioSvc)
+{
+    ioSvc.process_events();
+    co_return 0;
+}
+
+task<void> mainflow()
+{
+    io_service ioSvc;
+
     std::string serverAddressStr = readServerAddress();
     std::optional<ipv4_endpoint> serverAddressAux = cppcoro::net::ipv4_endpoint::from_string(serverAddressStr);
     ipv4_endpoint serverAddress = *serverAddressAux;
 
-    co_await echoClient(ioSvc, serverAddress);
-
+    task<int> t1 = task1(ioSvc, serverAddress);
+    task<int> t2 = task2(ioSvc);
+    co_await when_all(t1, t2);
     co_return;
 }
 
-void mainflow()
+void mainflow1()
 {
-    io_service ioSvc;
-    async_task<void> t = mainflow(ioSvc);
-    ioSvc.process_events();
+    task<void> t = mainflow();
+    t.start();
     t.wait();
 }
 
 int main()
 {
-    set_print_level(0x01);      // Use 0x03 to follow the flow in corolib
-    mainflow();
+    set_print_level(0x09);      // Use 0x03 to follow the flow in corolib
+    mainflow1();
     return 0;
 }
