@@ -71,9 +71,7 @@ task<void> echoServer(io_service& ioSvc, cppcoro::net::socket& listeningSocket_,
         for (int i = 0; i < count; ++i) {
             auto acceptingSocket_ = socket::create_tcpv4(ioSvc);
             socket_wrapper listeningSocket(listeningSocket_);
-            co_await listeningSocket.accept(acceptingSocket_, ct);  // blocks here in Linux
-            socket_wrapper acceptingSocket(acceptingSocket_);
-
+            co_await listeningSocket.accept(acceptingSocket_, ct);
             connectionScope.spawn(
                 handleConnection(std::move(acceptingSocket_)));
         }

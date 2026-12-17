@@ -121,7 +121,7 @@ public:
     {
         cppcoro::net::socket_accept_operation sao = m_s.accept(acceptingSocket);
         cppcoro_result res = co_await start(sao);
-        sao.get_result();           // Need side-effects on get_result() on Windows
+        sao.get_result();           // Need side-effects of get_result() on Windows
 #if CPPCORO_OS_WINNT
         cppcoro::detail::win32::socket_t handle = res.get_result();
         acceptingSocket.set_native_handle(handle);
@@ -137,7 +137,7 @@ public:
         cppcoro::net::socket_accept_operation_cancellable sao = m_s.accept(acceptingSocket, ct);
         sao.initialize();
         cppcoro_result res = co_await start(sao);
-        //sao.get_result();
+        sao.get_result();           // Need side-effects of get_result() on Windows
 #if CPPCORO_OS_WINNT
         cppcoro::detail::win32::socket_t handle = res.get_result();
         acceptingSocket.set_native_handle(handle);
@@ -152,7 +152,7 @@ public:
     {
         cppcoro::net::socket_accept_operation sao = listeningSocket.accept(m_s);
         cppcoro_result res = co_await start(sao);
-        //sao.get_result();
+        sao.get_result();           // Need side-effects of get_result() on Windows
 #if CPPCORO_OS_LINUX
         cppcoro::detail::linux::fd_t handle = res.get_result();
         m_s.set_native_handle(handle);
@@ -165,7 +165,7 @@ public:
         cppcoro::net::socket_accept_operation_cancellable sao = listeningSocket.accept(m_s, ct);
         sao.initialize();
         cppcoro_result res = co_await start(sao);
-        //sao.get_result();
+        sao.get_result();           // Need side-effects of get_result() on Windows
 #if CPPCORO_OS_LINUX
         cppcoro::detail::linux::fd_t handle = res.get_result();
         m_s.set_native_handle(handle);
@@ -177,7 +177,7 @@ public:
     {
         cppcoro::net::socket_connect_operation sco = m_s.connect(remoteEndPoint);
         cppcoro_result res = co_await start(sco);
-        sco.get_result();           // Need side-effects on get_result() on Windows
+        sco.get_result();           // Need side-effects of get_result() on Windows
         (void)res;
         co_return;
     }
@@ -187,7 +187,7 @@ public:
         cppcoro::net::socket_connect_operation_cancellable sco = m_s.connect(remoteEndPoint, ct);
         sco.initialize();
         cppcoro_result res = co_await start(sco);
-        //sco.get_result();
+        sco.get_result();           // Need side-effects of get_result() on Windows
         (void)res;
         co_return;
     }
@@ -196,6 +196,7 @@ public:
     {
         cppcoro::net::socket_disconnect_operation sdo = m_s.disconnect();
         cppcoro_result res = co_await start(sdo);
+        sdo.get_result();           // Need side-effects on get_result() on Windows
         (void)res;
         co_return;
     }
@@ -327,8 +328,8 @@ public:
             m_s.close_send();
         }
         catch (const std::exception& e) {
-            print(PRI1, "cppcoro_wrapper::close_send caught exception: %s\n", e.what());
-            print(PRI1, "                 m_s.native_handle() = %d\n", m_s.native_handle());
+            print(PRI1, "socket_wrapper::close_send caught exception: %s\n", e.what());
+            print(PRI1, "                m_s.native_handle() = %d\n", m_s.native_handle());
         }
     }
 
@@ -338,8 +339,8 @@ public:
             m_s.close_recv();
         }
         catch (const std::exception& e) {
-            print(PRI1, "cppcoro_wrapper::close_recv caught exception: %s\n", e.what());
-            print(PRI1, "                 m_s.native_handle() = %d\n", m_s.native_handle());
+            print(PRI1, "socket_wrapper::close_recv caught exception: %s\n", e.what());
+            print(PRI1, "                m_s.native_handle() = %d\n", m_s.native_handle());
         }
     }
 
@@ -377,7 +378,6 @@ public:
         co_return bytesRead;
     }
 };
-
 
 class write_only_file_wrapper : protected cppcoro_wrapper
 {

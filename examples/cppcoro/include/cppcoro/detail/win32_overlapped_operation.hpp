@@ -323,7 +323,7 @@ namespace cppcoro
             // Addition for corolib (begin)
             void initialize()
             {
-                // see linux_async_operation.hpp
+                m_state.store(state::started, std::memory_order_relaxed);
             }
 
             void get_results(detail::win32::dword_t& errorCode, detail::win32::dword_t& numberOfBytesTransferred)
@@ -395,7 +395,19 @@ namespace cppcoro
 				if (state == state::started)
 				{
 					operation->m_state.store(state::completed, std::memory_order_relaxed);
-					operation->m_awaitingCoroutine.resume();
+                    // Addition for corolib (begin)
+                    if (operation->m_use_corolib)
+                    {
+                        if (operation->m_corolib_cb)
+                        {
+                            operation->m_corolib_cb(errorCode, numberOfBytesTransferred);
+                        }
+                    }
+                    else
+                    {
+                        operation->m_awaitingCoroutine.resume();
+                    }
+                    // Addition for corolib (end)
 				}
 				else
 				{

@@ -11,8 +11,6 @@ timeout /t 1 /nobreak >nul
 type cle-cd_server2.txt
 timeout /t 1 /nobreak >nul
 
-REM taskkill /im cle-cd_server2.exe /f /t
-
 cle-echo_server2_client2.exe
 timeout /t 1 /nobreak >nul
 
@@ -23,15 +21,15 @@ timeout /t 1 /nobreak >nul
 type cle-echo_server2.txt
 timeout /t 1 /nobreak >nul
 
-REM cle-multiple_echo_server2_client2.exe
-REM timeout /t 1 /nobreak >nul
+cle-multiple_echo_server2_client2.exe
+timeout /t 1 /nobreak >nul
 
-REM START /B cle-multiple_echo_server2.exe > cle-multiple_echo_server2.txt 2>&1
-REM timeout /t 1 /nobreak >nul
-REM cle-multiple_echo_client2.exe
-REM timeout /t 1 /nobreak >nul
-REM type cle-multiple_echo_server2.txt
-REM timeout /t 1 /nobreak >nul
+START /B cle-multiple_echo_server2.exe > cle-multiple_echo_server2.txt 2>&1
+timeout /t 1 /nobreak >nul
+cle-multiple_echo_client2.exe
+timeout /t 1 /nobreak >nul
+type cle-multiple_echo_server2.txt
+timeout /t 1 /nobreak >nul
 
 cle-udp_server2_client2.exe
 timeout /t 1 /nobreak >nul
@@ -58,8 +56,6 @@ timeout /t 1 /nobreak >nul
 type cll-cd_server2.txt
 timeout /t 1 /nobreak >nul
 
-REM taskkill /im cll-cd_server2.exe /f /t
-
 cll-echo_server2_client2.exe
 timeout /t 1 /nobreak >nul
 
@@ -70,17 +66,15 @@ timeout /t 1 /nobreak >nul
 type cll-echo_server2.txt
 timeout /t 1 /nobreak >nul
 
-REM taskkill /im cll-echo_server2.exe /f /t
+cll-multiple_echo_server2_client2.exe
+timeout /t 1 /nobreak >nul
 
-REM cll-multiple_echo_server2_client2.exe
-REM timeout /t 1 /nobreak >nul
-
-REM START /B cll-multiple_echo_server2.exe > cll-multiple_echo_server2.txt 2>&1
-REM timeout /t 1 /nobreak >nul
-REM cll-multiple_echo_client2.exe
-REM timeout /t 1 /nobreak >nul
-REM type cll-multiple_echo_server2.txt
-REM timeout /t 1 /nobreak >nul
+START /B cll-multiple_echo_server2.exe > cll-multiple_echo_server2.txt 2>&1
+timeout /t 1 /nobreak >nul
+cll-multiple_echo_client2.exe
+timeout /t 1 /nobreak >nul
+type cll-multiple_echo_server2.txt
+timeout /t 1 /nobreak >nul
 
 cll-udp_server2_client2.exe
 timeout /t 1 /nobreak >nul
