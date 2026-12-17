@@ -60,7 +60,7 @@ task<void> handleConnection(socket s_)
     co_await s.disconnect();
 }
 
-task<void> echoServer(io_service& ioSvc, cppcoro::net::socket& listeningSocket, cancellation_token ct, int count)
+task<void> echoServer(io_service& ioSvc, cppcoro::net::socket& listeningSocket_, cancellation_token ct, int count)
 {
     async_scope connectionScope;
 
@@ -70,8 +70,8 @@ task<void> echoServer(io_service& ioSvc, cppcoro::net::socket& listeningSocket, 
         //while (true) {
         for (int i = 0; i < count; ++i) {
             auto acceptingSocket_ = socket::create_tcpv4(ioSvc);
-            socket_wrapper listeningSocketWr(listeningSocket);
-            co_await listeningSocketWr.accept(acceptingSocket_, ct);  // blocks here in Linux
+            socket_wrapper listeningSocket(listeningSocket_);
+            co_await listeningSocket.accept(acceptingSocket_, ct);  // blocks here in Linux
             socket_wrapper acceptingSocket(acceptingSocket_);
 
             connectionScope.spawn(

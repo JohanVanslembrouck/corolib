@@ -23,8 +23,6 @@ timeout /t 1 /nobreak >nul
 type cle-echo_server2.txt
 timeout /t 1 /nobreak >nul
 
-REM taskkill /im cle-echo_server2.exe /f /t
-
 REM cle-multiple_echo_server2_client2.exe
 REM timeout /t 1 /nobreak >nul
 

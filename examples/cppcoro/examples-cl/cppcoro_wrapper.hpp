@@ -26,6 +26,14 @@
 #include <corolib/CommService.h>
 #include <corolib/print.h>
 
+using namespace corolib;
+
+#if USE_LAZY_START_TASKS
+#define task async_ltask
+#else
+#define task async_task
+#endif
+
 struct cppcoro_result
 {
 #if CPPCORO_OS_WINNT
@@ -39,7 +47,7 @@ struct cppcoro_result
     {
         if (m_errorCode != 0)
         {
-            corolib::print(corolib::PRI1, "cppcoro_result::get_result(): m_errorCode = %d: throw exception!\n", m_errorCode);
+            print(PRI1, "cppcoro_result::get_result(): m_errorCode = %d: throw exception!\n", m_errorCode);
             throw std::system_error{ static_cast<int>(m_errorCode), std::system_category() };
         }
 
@@ -49,14 +57,14 @@ struct cppcoro_result
 
 using recv_from_result_t = std::tuple<std::size_t, cppcoro::net::ip_endpoint>;
 
-class cppcoro_wrapper : public corolib::CommService
+class cppcoro_wrapper : public CommService
 {
 protected:
     template<typename OPERATION>
-    corolib::async_operation<cppcoro_result> start(OPERATION& op) noexcept
+    async_operation<cppcoro_result> start(OPERATION& op) noexcept
     {
         int index = get_free_index();
-        corolib::async_operation<cppcoro_result> ret{ this, index };
+        async_operation<cppcoro_result> ret{ this, index };
         start_impl(op, index);
         return ret;
     }
@@ -66,7 +74,7 @@ protected:
     {
         if (op.try_start())
         {
-            corolib::print(corolib::PRI2, "cppcoro_wrapper::start_impl: asynchronous completion\n");
+            print(PRI2, "cppcoro_wrapper::start_impl: asynchronous completion\n");
             // asynchronous completion
 #if CPPCORO_OS_WINNT
             // register_corolib_cb is defined in cppcoro/detail/win32_overlapped_operation.hpp
@@ -90,7 +98,7 @@ protected:
         }
         else
         {
-            corolib::print(corolib::PRI2, "cppcoro_wrapper::start_impl: synchronous completion\n");
+            print(PRI2, "cppcoro_wrapper::start_impl: synchronous completion\n");
             // synchronous completion
             cppcoro_result res{};
             // get_results is defined in cppcoro/detail/win32_overlapped_operation.hpp
@@ -109,10 +117,11 @@ public:
     {
     }
 
-    corolib::async_task<void> accept(cppcoro::net::socket& acceptingSocket) noexcept
+    async_task<void> accept(cppcoro::net::socket& acceptingSocket) noexcept
     {
         cppcoro::net::socket_accept_operation sao = m_s.accept(acceptingSocket);
         cppcoro_result res = co_await start(sao);
+        sao.get_result();           // Need side-effects on get_result() on Windows
 #if CPPCORO_OS_WINNT
         cppcoro::detail::win32::socket_t handle = res.get_result();
         acceptingSocket.set_native_handle(handle);
@@ -123,11 +132,12 @@ public:
         co_return;
     }
 
-    corolib::async_task<void> accept(cppcoro::net::socket& acceptingSocket, cppcoro::cancellation_token ct) noexcept
+    async_task<void> accept(cppcoro::net::socket& acceptingSocket, cppcoro::cancellation_token ct) noexcept
     {
         cppcoro::net::socket_accept_operation_cancellable sao = m_s.accept(acceptingSocket, ct);
         sao.initialize();
         cppcoro_result res = co_await start(sao);
+        //sao.get_result();
 #if CPPCORO_OS_WINNT
         cppcoro::detail::win32::socket_t handle = res.get_result();
         acceptingSocket.set_native_handle(handle);
@@ -138,10 +148,11 @@ public:
         co_return;
     }
 
-    corolib::async_task<void> acceptOn(cppcoro::net::socket& listeningSocket) noexcept
+    async_task<void> acceptOn(cppcoro::net::socket& listeningSocket) noexcept
     {
         cppcoro::net::socket_accept_operation sao = listeningSocket.accept(m_s);
         cppcoro_result res = co_await start(sao);
+        //sao.get_result();
 #if CPPCORO_OS_LINUX
         cppcoro::detail::linux::fd_t handle = res.get_result();
         m_s.set_native_handle(handle);
@@ -149,11 +160,12 @@ public:
         co_return;
     }
 
-    corolib::async_task<void> acceptOn(cppcoro::net::socket& listeningSocket, cppcoro::cancellation_token ct) noexcept
+    async_task<void> acceptOn(cppcoro::net::socket& listeningSocket, cppcoro::cancellation_token ct) noexcept
     {
         cppcoro::net::socket_accept_operation_cancellable sao = listeningSocket.accept(m_s, ct);
         sao.initialize();
         cppcoro_result res = co_await start(sao);
+        //sao.get_result();
 #if CPPCORO_OS_LINUX
         cppcoro::detail::linux::fd_t handle = res.get_result();
         m_s.set_native_handle(handle);
@@ -161,24 +173,26 @@ public:
         co_return;
     }
 
-    corolib::async_task<void> connect(const cppcoro::net::ip_endpoint& remoteEndPoint) noexcept
+    async_task<void> connect(const cppcoro::net::ip_endpoint& remoteEndPoint) noexcept
     {
         cppcoro::net::socket_connect_operation sco = m_s.connect(remoteEndPoint);
         cppcoro_result res = co_await start(sco);
+        sco.get_result();           // Need side-effects on get_result() on Windows
         (void)res;
         co_return;
     }
 
-    corolib::async_task<void> connect(const cppcoro::net::ip_endpoint& remoteEndPoint, cppcoro::cancellation_token ct) noexcept
+    async_task<void> connect(const cppcoro::net::ip_endpoint& remoteEndPoint, cppcoro::cancellation_token ct) noexcept
     {
         cppcoro::net::socket_connect_operation_cancellable sco = m_s.connect(remoteEndPoint, ct);
         sco.initialize();
         cppcoro_result res = co_await start(sco);
+        //sco.get_result();
         (void)res;
         co_return;
     }
 
-    corolib::async_task<void> disconnect() noexcept
+    async_task<void> disconnect() noexcept
     {
         cppcoro::net::socket_disconnect_operation sdo = m_s.disconnect();
         cppcoro_result res = co_await start(sdo);
@@ -186,7 +200,7 @@ public:
         co_return;
     }
 
-    corolib::async_task<std::size_t> recv(void* buffer, std::size_t size) noexcept
+    async_task<std::size_t> recv(void* buffer, std::size_t size) noexcept
     {
         cppcoro::net::socket_recv_operation sro = m_s.recv(buffer, size);
         cppcoro_result res = co_await start(sro);
@@ -194,7 +208,7 @@ public:
         co_return bytesReceived;
     }
 
-    corolib::async_task<std::size_t> recv(void* buffer, std::size_t size, cppcoro::cancellation_token ct) noexcept
+    async_task<std::size_t> recv(void* buffer, std::size_t size, cppcoro::cancellation_token ct) noexcept
     {
         cppcoro::net::socket_recv_operation_cancellable sro = m_s.recv(buffer, size, ct);
         sro.initialize();
@@ -203,7 +217,7 @@ public:
         co_return bytesReceived;
     }
 
-    corolib::async_task<std::size_t> send(const void* buffer, std::size_t size) noexcept
+    async_task<std::size_t> send(const void* buffer, std::size_t size) noexcept
     {
         cppcoro::net::socket_send_operation sso = m_s.send(buffer, size);
         cppcoro_result res = co_await start(sso);
@@ -211,7 +225,7 @@ public:
         co_return bytesSent;
     }
 
-    corolib::async_task<std::size_t> send(const void* buffer, std::size_t size, cppcoro::cancellation_token ct) noexcept
+    async_task<std::size_t> send(const void* buffer, std::size_t size, cppcoro::cancellation_token ct) noexcept
     {
         cppcoro::net::socket_send_operation_cancellable sso = m_s.send(buffer, size, ct);
         sso.initialize();
@@ -220,7 +234,7 @@ public:
         co_return bytesSent;
     }
 
-    corolib::async_task<recv_from_result_t> recv_from(void* buffer, std::size_t size)
+    async_task<recv_from_result_t> recv_from(void* buffer, std::size_t size)
     {
         cppcoro::net::socket_recv_from_operation srfo = m_s.recv_from(buffer, size);
         cppcoro_result res1 = co_await start(srfo);
@@ -229,7 +243,7 @@ public:
             (void)bytesReceived;
         }
         catch (const std::exception& e) {
-            corolib::print(corolib::PRI1, "cppcoro_wrapper::recv_from caught exception 1: %s\n", e.what());
+            print(PRI1, "cppcoro_wrapper::recv_from caught exception 1: %s\n", e.what());
             throw;
         }
         try {
@@ -237,14 +251,14 @@ public:
             co_return res;
         }
         catch (const std::exception& e) {
-            corolib::print(corolib::PRI1, "cppcoro_wrapper::recv_from caught exception 2: %s\n", e.what());
+            print(PRI1, "cppcoro_wrapper::recv_from caught exception 2: %s\n", e.what());
             throw;
         }
         recv_from_result_t res{};
         co_return res;
     }
 
-    corolib::async_task<recv_from_result_t> recv_from(void* buffer, std::size_t size, cppcoro::cancellation_token ct)
+    async_task<recv_from_result_t> recv_from(void* buffer, std::size_t size, cppcoro::cancellation_token ct)
     {
         cppcoro::net::socket_recv_from_operation_cancellable srfo = m_s.recv_from(buffer, size, ct);
         srfo.initialize();
@@ -254,7 +268,7 @@ public:
             (void)bytesReceived;
         }
         catch (const std::exception& e) {
-            corolib::print(corolib::PRI1, "cppcoro_wrapper::recv_from caught exception 1: %s\n", e.what());
+            print(PRI1, "cppcoro_wrapper::recv_from caught exception 1: %s\n", e.what());
             throw;
         }
         try {
@@ -262,14 +276,14 @@ public:
             co_return res;
         }
         catch (const std::exception& e) {
-            corolib::print(corolib::PRI1, "cppcoro_wrapper::recv_from caught exception 2: %s\n", e.what());
+            print(PRI1, "cppcoro_wrapper::recv_from caught exception 2: %s\n", e.what());
             throw;
         }
         recv_from_result_t res{};
         co_return res;
     }
 
-    corolib::async_task<std::size_t> send_to(
+    async_task<std::size_t> send_to(
         const cppcoro::net::ip_endpoint& remoteEndPoint,
         const void* buffer,
         std::size_t size)
@@ -281,13 +295,13 @@ public:
             co_return bytesSent;
         }
         catch (const std::exception& e) {
-            corolib::print(corolib::PRI1, "cppcoro_wrapper::send_to caught exception: %s\n", e.what());
+            print(PRI1, "cppcoro_wrapper::send_to caught exception: %s\n", e.what());
             throw;
         }
         co_return 0;
     }
 
-    corolib::async_task<std::size_t> send_to(
+    async_task<std::size_t> send_to(
         const cppcoro::net::ip_endpoint& remoteEndPoint,
         const void* buffer,
         std::size_t size,
@@ -301,7 +315,7 @@ public:
             co_return bytesSent;
         }
         catch (const std::exception& e) {
-            corolib::print(corolib::PRI1, "cppcoro_wrapper::send_to caught exception: %s\n", e.what());
+            print(PRI1, "cppcoro_wrapper::send_to caught exception: %s\n", e.what());
             throw;
         }
         co_return 0;
@@ -313,8 +327,8 @@ public:
             m_s.close_send();
         }
         catch (const std::exception& e) {
-            corolib::print(corolib::PRI1, "cppcoro_wrapper::close_send caught exception: %s\n", e.what());
-            corolib::print(corolib::PRI1, "                 m_s.native_handle() = %d\n", m_s.native_handle());
+            print(PRI1, "cppcoro_wrapper::close_send caught exception: %s\n", e.what());
+            print(PRI1, "                 m_s.native_handle() = %d\n", m_s.native_handle());
         }
     }
 
@@ -324,15 +338,19 @@ public:
             m_s.close_recv();
         }
         catch (const std::exception& e) {
-            corolib::print(corolib::PRI1, "cppcoro_wrapper::close_recv caught exception: %s\n", e.what());
-            corolib::print(corolib::PRI1, "                 m_s.native_handle() = %d\n", m_s.native_handle());
+            print(PRI1, "cppcoro_wrapper::close_recv caught exception: %s\n", e.what());
+            print(PRI1, "                 m_s.native_handle() = %d\n", m_s.native_handle());
         }
     }
 
-    auto native_handle()
-    {
-        return m_s.native_handle();
-    }
+    auto native_handle1() noexcept { return m_s.native_handle(); }
+
+#if CPPCORO_OS_WINNT
+    cppcoro::detail::win32::socket_t native_handle() noexcept { return m_s.native_handle(); }
+#elif CPPCORO_OS_LINUX
+    cppcoro::detail::linux::fd_t native_handle() noexcept { return m_s.native_handle(); }
+#endif
+
 private:
     cppcoro::net::socket& m_s;
 };
@@ -348,7 +366,7 @@ public:
     {
     }
 
-    corolib::async_task<std::size_t> read(
+    async_task<std::size_t> read(
         std::uint64_t offset,
         void* buffer,
         std::size_t byteCount) noexcept
@@ -372,7 +390,7 @@ public:
     {
     }
 
-    corolib::async_task<std::size_t> write(
+    async_task<std::size_t> write(
         std::uint64_t offset,
         void* buffer,
         std::size_t byteCount) noexcept
