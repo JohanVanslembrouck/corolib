@@ -13,6 +13,8 @@ set(CPPCORO_INSTALLED FALSE)
 
 # If you have installed TAO and you want to use it, set the following variable to TRUE:
 set(TAO_INSTALLED FALSE)
+# If you have installed omniORB and you want to use it, set the following variable to TRUE:
+set(OMNIORB_INSTALLED FALSE)
 # If you have installed libevent and you want to use it, set the following variable to TRUE:
 set(LIBEVENT_INSTALLED FALSE)
 # If you have installed curl and you want to use it, set the following variable to TRUE:
@@ -66,6 +68,10 @@ endif()
 
 if (TAO_INSTALLED)
     add_subdirectory(examples/tao/Buffered_AMI)
+endif()
+
+if (OMNIORB_INSTALLED)
+    add_subdirectory(examples/omniorb)
 endif()
 
 if (LIBEVENT_INSTALLED)

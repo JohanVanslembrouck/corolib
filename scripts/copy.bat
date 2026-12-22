@@ -104,6 +104,14 @@ if exist ..\out\build\x64-Debug\examples\grpc\cpp\ (
     echo "set(GRPC_INSTALLED TRUE)" in CMakeList.txt and rebuild.
 )
 
+if exist ..\out\build\x64-Debug\examples\omniorb\ (
+    echo copying files to ..\out\build\x64-Debug\examples\omniorb\ subdirectories.
+    copy ..\examples\omniorb\ami\run.bat ..\out\build\x64-Debug\examples\omniorb\ami\.
+) else (
+    echo ..\out\build\x64-Debug\examples\omniorb\ does not exist.
+    echo "set(OMNIORB_INSTALLED TRUE)" in CMakeList.txt and rebuild.
+)
+
 if exist ..\out\build\x64-Debug\examples\libevent\ (
     echo copying files to ..\out\build\x64-Debug\examples\libevent\ subdirectories.
     copy ..\examples\libevent\sample\run.bat ..\out\build\x64-Debug\examples\libevent\sample\.

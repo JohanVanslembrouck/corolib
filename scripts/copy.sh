@@ -124,6 +124,15 @@ else
     echo "set(GRPC_INSTALLED TRUE) in CMakeList.txt and rebuild."
 fi
 
+if [ -d "../../corolib-build/examples/omniorb/" ]; then
+    echo "copying files to ../../corolib-build/examples/omniorb/ subdirectories"
+    cp ../examples/omniorb/ami/run.sh ../../corolib-build/examples/omniorb/ami/.
+    chmod ug+x ../../corolib-build/examples/omniorb/ami/run.sh
+else
+    echo "../../corolib-build/examples/omniorb/ does not exist."
+    echo "set(OMNIORB_INSTALLED TRUE) in CMakeList.txt and rebuild."
+fi
+
 if [ -d "../../corolib-build/examples/libevent/" ]; then
     echo "copying files to ../../corolib-build/examples/libevent/ subdirectories"
     cp ../examples/libevent/sample/run.sh ../../corolib-build/examples/libevent/sample/.
