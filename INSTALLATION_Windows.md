@@ -249,18 +249,21 @@ Starting points: https://github.com/grpc/grpc, https://github.com/grpc/grpc/tree
 Building gRPC using CMake with FetchContent, see https://github.com/grpc/grpc/tree/master/src/cpp#fetchcontent, did not work on my computer.
 
 Rather, I used the instructions under https://github.com/grpc/grpc/tree/master/src/cpp#install-using-vcpkg-package
+
+I cloned vcpkg.git into C:\local, giving C:\local\vcpkg.
 ```
 git clone https://github.com/Microsoft/vcpkg.git
 cd vcpkg
 ```
-I cloned vcpkg.git into C:\local, giving C:\local\vcpkg.
-
 Note: this, of course, requires the installation of Git. If this is not yet the case, see https://gitforwindows.org/
+
+Then:
 ```
 ./bootstrap-vcpkg.bat
 ./vcpkg install grpc
 ```
-The execution of this last command may take 0.5 hour to 1.5 hours or even more, depending on your computer.
+The execution of this last command took more than one hour on your computer (December 2026).
+A prior installation in June 2023 took "only" about 30 minutes.
 
 Finally, I added the following folders to my PATH:
 ```
@@ -324,6 +327,205 @@ If the last line is not present, running tao_idl will fail with the message that
 
 After installing TAO, set the TAO_INSTALLED flag to TRUE in the top-level CMakelists.txt file
 if you want to build the TAO examples in [tao](./examples/tao).
+
+### Building with Visual Studio 2026
+
+When building TAO with Visual Studio 2026 (instead of Visual Studio 2022, see above), the compiler generates the following errors:
+```
+C:\local\ACE_wrappers\ace\checked_iterator.h(40): error C2653: 'stdext': is not a class or namespace name
+C:\local\ACE_wrappers\ace\checked_iterator.h(40): error C7568: argument list missing after assumed function template 'checked_array_iterator'
+C:\local\ACE_wrappers\ace\checked_iterator.h(40): error C2062: type '<error>' unexpected
+C:\local\ACE_wrappers\ace\checked_iterator.h(42): error C2143: syntax error: missing ';' before '{'
+C:\local\ACE_wrappers\ace\checked_iterator.h(42): error C2447: '{': missing function header (old-style formal list?)
+```
+(other errors have been omitted).
+
+Here is the related code fragment (from line 38 till line 45):
+```c++
+# if defined (_MSC_VER) && (!defined (_STLPORT_VERSION))
+template <typename PTR>
+stdext::checked_array_iterator<PTR>
+ACE_make_checked_array_iterator (PTR buf, size_t len)
+{
+  return stdext::checked_array_iterator<PTR> (buf, len);
+}
+# else
+```
+Visual Studio 2026 follows the latest C++ standard more closely than Visual Studio 2022.
+Because stdext is part of the standard, this definition conflicts with the one used by TAO.
+
+TAO needs to be modified to remove this conflict.
+
+## omniORB
+
+There are two ways to install omniORB on Windows: use vcpkg or build from source.
+Notice that the use of vcpkg is not mentioned in the omniORB documentation.
+
+### Using vcpkg
+
+https://vcpkg.io/en/package/omniorb.html and https://vcpkg.io/en/package/omniorb.html
+describe how to install omniORB using vcpkg:
+I cloned vcpkg.git (again) into C:\local2, giving C:\local2\vcpkg:
+```
+vcpkg install omniorb
+I cloned vcpkg.git (again) into C:\local2, giving C:\local2\vcpkg:
+```
+
+In order to keep the installation of omniORB completely separate from the gRPC installation
+(which is installed under C:\local\vcpkg),
+I cloned vcpkg.git (again) into C:\local2, giving C:\local2\vcpkg:
+```
+git clone https://github.com/Microsoft/vcpkg.git
+cd vcpkg
+```
+Note: this, of course, requires the installation of Git. If this is not yet the case, see https://gitforwindows.org/
+
+Then:
+```
+./bootstrap-vcpkg.bat
+./vcpkg install omniorb
+```
+The execution of this last command took 42 minutes on my computer.
+
+I added
+```
+C:\local2\vcpkg\installed\x64-windows\tools\omniorb\bin
+```
+to my Path environment variable.
+
+#### omniidl
+
+When I tried to run omniidl (the IDL compiler), I got:
+```
+> omniidl
+Could not find platform independent libraries <prefix>
+WARN: Could not find the standard library directory! sys.prefix is set to C:\local2\vcpkg\installed\x64-windows\tools\omniorb\bin, is this correct?
+Python path configuration:
+  PYTHONHOME = (not set)
+  PYTHONPATH = (not set)
+  program name = 'python'
+  isolated = 0
+  environment = 1
+  user site = 1
+  safe_path = 0
+  import site = 1
+  is in build tree = 0
+  stdlib dir = 'C:\local2\vcpkg\installed\x64-windows\tools\omniorb\bin\Lib'
+  sys.path[0] = (not set)
+  sys._base_executable = 'C:\\local2\\vcpkg\\installed\\x64-windows\\tools\\omniorb\\bin\\omniidl.exe'
+  sys.base_prefix = 'C:\\local2\\vcpkg\\installed\\x64-windows\\tools\\omniorb\\bin'
+  sys.base_exec_prefix = 'C:\\local2\\vcpkg\\installed\\x64-windows\\tools\\omniorb\\bin'
+  sys.platlibdir = 'DLLs'
+  sys.executable = 'C:\\local2\\vcpkg\\installed\\x64-windows\\tools\\omniorb\\bin\\omniidl.exe'
+  sys.prefix = 'C:\\local2\\vcpkg\\installed\\x64-windows\\tools\\omniorb\\bin'
+  sys.exec_prefix = 'C:\\local2\\vcpkg\\installed\\x64-windows\\tools\\omniorb\\bin'
+  sys.path = [
+    'C:\\local2\\vcpkg\\installed\\x64-windows\\tools\\omniorb\\bin\\python315.zip',
+    'C:\\local2\\vcpkg\\installed\\x64-windows\\tools\\omniorb\\bin',
+    'C:\\local2\\vcpkg\\installed\\x64-windows\\tools\\omniorb\\bin\\Lib',
+  ]
+Fatal Python error: Failed to import encodings module
+Python runtime state: core initialized
+ModuleNotFoundError: No module named 'encodings'
+
+Current thread 0x00003af0 (most recent call first):
+```
+After setting PYTHONHOME and PYTHONPATH (to C:\Users\Johan\AppData\Local\Programs\Python\Python313 
+and C:\Users\Johan\AppData\Local\Programs\Python\Python313\Lib, respectively), I got:
+```
+> omniidl
+
+
+omniidl: ERROR!
+
+omniidl: Could not open Python files for IDL compiler
+omniidl: Please put them in directory C:\local2\vcpkg\installed\x64-windows\tools\omniorb\bin
+omniidl: (or set the PYTHONPATH environment variable)
+
+omniidl: (The error was 'No module named 'omniidl'')
+```
+The problem and solution are described in https://github.com/microsoft/vcpkg/issues/38195:
+```
+This lines are required in portfile.cmake
+
+file(COPY
+      "${CURRENT_BUILDTREES_DIR}/${TARGET_TRIPLET}-rel/lib/python/omniidl"
+    DESTINATION
+      "${CURRENT_PACKAGES_DIR}/tools/${PORT}/bin"
+    )
+
+file(COPY
+    "${CURRENT_BUILDTREES_DIR}/${TARGET_TRIPLET}-rel/lib/python/omniidl_be"
+  DESTINATION
+    "${CURRENT_PACKAGES_DIR}/tools/${PORT}/bin"
+  )
+```
+I did not update portfile.cmake (there are 3138 portfile.cmake files under C:\local2\vcpkg).
+Instead I manually copied the folders
+```
+C:\local2\vcpkg\buildtrees\omniorb\x64-windows-rel\lib\python\omniidl
+C:\local2\vcpkg\buildtrees\omniorb\x64-windows-rel\lib\python\omniidl_be
+```
+to
+```
+C:\local2\vcpkg\installed\x64-windows\tools\omniorb\bin
+```
+After these modifications, omniidl starts fine.
+We need omniidl to generate stub and skeleton files from .idl files.
+
+#### omniNames
+
+Starting omniNames gives the following output:
+```
+...> omniNames
+omniNames: (0) 2026-12-26 09:41:08.667000: Error: cannot open data file 'C:/local2/vcpkg/downloads/tools/msys2/067d36d12dce1ed5/var/omninames\omninames-DESKTOP-8IVUKRL.dat': No such file or directory
+...>
+```
+This folder and file does not exist. To place omninames-DESKTOP-8IVUKRL.dat at a more convenient location,
+I added an environment variable OMNINAMES_DATADIR with value C:\local2\omninames and I created the folder omninames at C:\local2.
+
+Start omniNames to create the file omninames-DESKTOP-8IVUKRL.dat in $OMNINAMES_DATADIR:
+```
+omniNames -start
+```
+
+#### corolib examples
+
+To use omniORB with corolib, set the OMNIORB_INSTALLED flag to TRUE in the top-level CMakelists.txt file
+if you want to build the omniORB examples in [omniorb](./examples/omniorb).
+
+I based the definitions in CMakeLists.txt in examples/omniorb/echo and examples/omniorb/ami
+for Windows on those I used of Ubuntu.
+
+However, when starting eg2_impl.exe, the application exited quietly without printing the IOR.
+Adding a printf statement at first statement of main() showed that the application did not even reach this statement.
+
+Starting the application from a Command Prompt instead of a Windows 11 Terminal or PowerShell displayed a pop-up window
+stating that omniDynamic430_rt.dll was not found.
+
+With this information I adapted the CMakeLists.txt files.
+
+I also added C:\local2\vcpkg\installed\x64-windows\bin to the Path environment variable (this is a folder that contains omniDynamic430_rt.dll).
+(Otherwise, omniDynamic430_rt.dll is not found at run-time.)
+
+The applications now start, but there is a run-time error when running eg2_clt (after eg2_impl was started before).
+
+### Building from source
+
+Download omniORB-4.3.5.tar.bz2 (the latest version as of November 2026)
+from https://sourceforge.net/projects/omniorb/files/latest/download
+
+Unpack omniORB-4.3.5.tar.bz2. (I use 7-Zip. 7-Zip creates a folder with name omniORB-4.3.5.tar containing another folder, omniORB-4.3.5)
+
+Follow the instructions in README.win32.txt.
+
+Building omniORB requires the installation/presence of cygwin first (typically, in C:\cygwin64).
+
+Then start (e.g.) 'x86 Native Tools Command Prompt for VS 2022'.
+
+Set your path. To compile, go into the directory <top>\src and type 'make export'.
+
+I did not manage to build omniORB this way yet. Compilation halts after a few seconds.
 
 ## libevent
 

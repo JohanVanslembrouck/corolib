@@ -3,10 +3,10 @@
 I tested corolib originally on an Ubuntu MATE 22.04 installation in VirtualBox. 
 The g++ version was 11.2.0.
 
-Currently, I am using Ubuntu 22.04, Ubuntu 24.04 and Ubuntu 24.04 in WSL (Windows Subsystem for Linux) 
+Currently, I am using Ubuntu 22.04, Ubuntu 24.04 and Ubuntu 26.04 in WSL (Windows Subsystem for Linux) 
 on a Windows 11 laptop.
 
-The g++ version is 11.4.0 on Ubuntu 22.04, 13.3.0 on Ubuntu 24.04, and 15.2.0 on Ubuntu 24.06.
+The g++ version is 11.4.0 on Ubuntu 22.04, 13.3.0 on Ubuntu 24.04, and 15.2.0 on Ubuntu 26.04.
 
 The g++ version should be >= 10 to have coroutine support.
 
@@ -290,6 +290,89 @@ export LD_LIBRARY_PATH=$ACE_ROOT/lib:$LD_LIBRARY_PATH
 ```
 After installing TAO, set the TAO_INSTALLED flag to TRUE in the top-level CMakelists.txt file
 if you want to build the TAO examples in [tao](./examples/tao).
+
+## omniORB
+
+Download omniORB-4.3.5.tar.bz2 (the current version as of December 2026)
+from https://sourceforge.net/projects/omniorb/files/latest/download
+
+Unpack omniORB-4.3.5.tar.bz2.
+I placed the file and unpacked it in my home directory:
+```
+cd $HOME
+tar xf omniORB-4.3.5.tar.bz2
+cd omniORB-4.3.5/
+```
+Follow the instructions in README.unix.txt:
+```
+mkdir build
+cd build/
+../configure
+make
+```
+Installation requires administrative rights:
+```
+make install
+```
+In order to keep my installation of omniORB "local" to $HOME/omniORB-4.3.5,
+I added the following definitions in the $HOME/.bashrc file:
+```
+# For OMNIORB
+
+export OMNIORB_TOP=$HOME/omniORB-4.3.5
+export LD_LIBRARY_PATH=$OMNIORB_TOP/build/lib:$LD_LIBRARY_PATH
+export PATH=$OMNIORB_TOP/build/bin:$PATH
+
+export OMNINAMES_DATADIR=$HOME/omninames
+```
+The $OMNIORB_TOP/build/bin directory contains the following executables:
+```
+catior  convertior  genior  nameclt  omkdepend  omniidl  omniidlrun.py  omniMapper  omniNames
+```
+
+### omniNames
+
+Without the definition of OMNINAMES_DATADIR (see above), omniNames tries to open the following file:
+```
+/var/omninames/omninames-DESKTOP-8IVUKRL.dat
+```
+Notice that 8IVUKRL refers to my computer. Run the following command once:
+```
+omniNames -start
+```
+This will create the file omninames-DESKTOP-8IVUKRL.dat in $OMNINAMES_DATADIR.
+
+From now on, use 
+```
+omniNames
+```
+if your application uses the naming service.
+This will not be the case in the examples we use.
+
+### omniORB examples
+
+To build the examples that come with omniORB:
+```
+cd $OMNIORB_TOP/build/src/examples
+make
+```
+After building, you can try the following example:
+```
+cd echo
+./eg1
+```
+This will produce the following output:
+```
+I said, "Hello!".
+The Echo object replied, "Hello!".
+```
+
+### corolib examples
+
+To use omniORB with corolib, set the OMNIORB_INSTALLED flag to TRUE in the top-level CMakelists.txt file
+if you want to build the omniORB examples in [omniorb](./examples/omniorb).
+
+The examples build and run without any problems.
 
 ## libevent
 
