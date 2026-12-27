@@ -21,8 +21,9 @@
 #include <string>
 #include <thread>
 
-#include <grpc/support/log.h>
 #include <grpcpp/grpcpp.h>
+
+#include "absl/log/check.h"
 
 #ifdef BAZEL_BUILD
 #include "examples/protos/helloworld.grpc.pb.h"
@@ -83,7 +84,7 @@ class GreeterClient {
 
       // Verify that the request was completed successfully. Note that "ok"
       // corresponds solely to the request for updates introduced by Finish().
-      GPR_ASSERT(ok);
+      CHECK(ok);
 
       if (call->status.ok())
         std::cout << "Greeter received: " << call->reply.message() << std::endl;

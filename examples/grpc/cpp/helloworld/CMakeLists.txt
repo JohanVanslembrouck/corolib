@@ -26,7 +26,7 @@ include(../cmake/common.cmake)
 include_directories(../../../../include)
 
 # gRPC executables take a lot of build time and disk space: exclude some variants
-set(BUILD_EE_EL_LE_LL_VARIANTS 0)
+set(BUILD_EL_LE_LL_VARIANTS 0)
 
 # Proto file
 get_filename_component(hw_proto "../../protos/helloworld.proto" ABSOLUTE)
@@ -105,20 +105,20 @@ foreach(_target
     ${_PROTOBUF_LIBPROTOBUF})
 endforeach()
 
-if (BUILD_EE_EL_LE_LL_VARIANTS)
-    foreach(_target
-      greeter_coroutine_client
-      greeter_coroutine_client2
-      greeter_coroutine_client2a)
-      add_executable(${_target}_ee "${_target}.cc")
-      target_compile_definitions(${_target}_ee PRIVATE USE_LAZY_START_TASKS=0 USE_LAZY_START_OPS=0)
-      target_link_libraries(${_target}_ee
-        hw_grpc_proto
-        ${_REFLECTION}
-        ${_GRPC_GRPCPP}
-        ${_PROTOBUF_LIBPROTOBUF})
-    endforeach()
+foreach(_target
+    greeter_coroutine_client
+    greeter_coroutine_client2
+    greeter_coroutine_client2a)
+    add_executable(${_target}_ee "${_target}.cc")
+    target_compile_definitions(${_target}_ee PRIVATE USE_LAZY_START_TASKS=0 USE_LAZY_START_OPS=0)
+    target_link_libraries(${_target}_ee
+    hw_grpc_proto
+    ${_REFLECTION}
+    ${_GRPC_GRPCPP}
+    ${_PROTOBUF_LIBPROTOBUF})
+endforeach()
 
+if (BUILD_EL_LE_LL_VARIANTS)
     foreach(_target
       greeter_coroutine_client
       greeter_coroutine_client2

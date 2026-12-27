@@ -30,13 +30,14 @@
 #include <memory>
 #include <string>
 
-#include <grpc/support/log.h>
 #include <grpcpp/grpcpp.h>
 
 #include <corolib/print.h>
 #include <corolib/commservice.h>
 #include <corolib/async_task.h>
 #include <corolib/async_operation.h>
+
+#include "absl/log/check.h"
 
 #if USE_LAZY_START_TASKS
 #define task async_ltask
@@ -196,14 +197,14 @@ public:
         // Block until the next result is available in the completion queue "cq".
         // The return value of Next should always be checked. This return value
         // tells us whether there is any kind of event or the cq_ is shutting down.
-        GPR_ASSERT(cq.Next(&got_tag, &ok));
+        CHECK(cq.Next(&got_tag, &ok));
 
         // Verify that the result from "cq" corresponds, by its tag, our previous
         // request.
-        GPR_ASSERT(got_tag == (void*)1);
+        CHECK(got_tag == (void*)1);
         // ... and that the request was completed successfully. Note that "ok"
         // corresponds solely to the request for updates introduced by Finish().
-        GPR_ASSERT(ok);
+        CHECK(ok);
 
         // >>> To be placed in SayHelloCo - begin
         // Act upon the status of the actual RPC.

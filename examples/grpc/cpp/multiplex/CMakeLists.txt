@@ -164,4 +164,3 @@ if (BUILD_EL_LE_LL_VARIANTS)
         ${_PROTOBUF_LIBPROTOBUF})
     endforeach()
 endif()
-

@@ -13,6 +13,8 @@
 #include <grpcpp/grpcpp.h>
 #include <grpcpp/health_check_service_interface.h>
 
+#include "absl/log/check.h"
+
 #ifdef BAZEL_BUILD
 #include "examples/protos/hellostreamingworld.grpc.pb.h"
 #else
@@ -118,7 +120,7 @@ private:
                     repliesSent_++;
                 }
             } else {
-                GPR_ASSERT(status_ == FINISH);
+                CHECK(status_ == FINISH);
                 std::cout << "Completed RPC for: " << this << std::endl;
                 // Once in the FINISH state, deallocate ourselves (CallData).
                 delete this;
@@ -164,8 +166,8 @@ private:
             // memory address of a CallData instance.
             // The return value of Next should always be checked. This return value
             // tells us whether there is any kind of event or cq_ is shutting down.
-            GPR_ASSERT(cq_->Next(&tag, &ok));
-            GPR_ASSERT(ok);
+            CHECK(cq_->Next(&tag, &ok));
+            CHECK(ok);
             static_cast<CallData*>(tag)->Proceed();
         }
     }
