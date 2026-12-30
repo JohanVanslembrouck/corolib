@@ -29,7 +29,7 @@ include_directories(${OMNIORB_INCLUDE_DIRS})
 link_directories(${OMNIORB_LIBRARY_DIR})
 
 if (WIN32)
-    set(OMNIORB_LIBRARIES PRIVATE omniDynamic430_rt omniORB4 omniDynamic4 omnithread)
+    set(OMNIORB_LIBRARIES PRIVATE omniDynamic430_rt omniORB430_rt omnithread43_rt)
 elseif (UNIX)
     set(OMNIORB_LIBRARIES PRIVATE omniORB4 omniDynamic4 omnithread)
 endif()

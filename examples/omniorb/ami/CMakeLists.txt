@@ -33,7 +33,7 @@ include_directories(${OMNIORB_INCLUDE_DIRS})
 link_directories(${OMNIORB_LIBRARY_DIR})
 
 if (WIN32)
-    set(OMNIORB_LIBRARIES PRIVATE omniDynamic430_rt omniORB4 omniDynamic4 omnithread)
+    set(OMNIORB_LIBRARIES PRIVATE omniDynamic430_rt omniORB430_rt omnithread43_rt)
 elseif (UNIX)
     set(OMNIORB_LIBRARIES PRIVATE omniORB4 omniDynamic4 omnithread)
 endif()
@@ -41,11 +41,26 @@ endif()
 add_executable(echo_callback echo_callback.cc echo_amiSK.cc ../common/iorfile.cc)
 target_link_libraries(echo_callback PRIVATE ${OMNIORB_LIBRARIES})
 
+add_executable(echo_callback2 echo_callback2.cc echo_amiSK.cc ../common/iorfile.cc)
+target_link_libraries(echo_callback2 PRIVATE ${OMNIORB_LIBRARIES})
+
+add_executable(echo_callback3 echo_callback3.cc echo_amiSK.cc ../common/iorfile.cc)
+target_link_libraries(echo_callback3 PRIVATE ${OMNIORB_LIBRARIES})
+
 add_executable(echo_callback_semaphore echo_callback_semaphore.cc echo_amiSK.cc ../common/iorfile.cc)
 target_link_libraries(echo_callback_semaphore PRIVATE ${OMNIORB_LIBRARIES})
+
+add_executable(echo_callback_semaphore2 echo_callback_semaphore2.cc echo_amiSK.cc ../common/iorfile.cc)
+target_link_libraries(echo_callback_semaphore2 PRIVATE ${OMNIORB_LIBRARIES})
 
 add_executable(echo_callback_coroutine echo_callback_coroutine.cc echo_amiSK.cc ../common/iorfile.cc)
 target_link_libraries(echo_callback_coroutine PRIVATE ${OMNIORB_LIBRARIES} corolib)
 
+add_executable(echo_callback_coroutine2 echo_callback_coroutine2.cc echo_amiSK.cc ../common/iorfile.cc)
+target_link_libraries(echo_callback_coroutine2 PRIVATE ${OMNIORB_LIBRARIES} corolib)
+
 add_executable(echo_callback_coroutine_eq echo_callback_coroutine_eq.cc echo_amiSK.cc ../common/iorfile.cc)
 target_link_libraries(echo_callback_coroutine_eq PRIVATE ${OMNIORB_LIBRARIES} corolib)
+
+add_executable(echo_callback_coroutine_eq2 echo_callback_coroutine_eq2.cc echo_amiSK.cc ../common/iorfile.cc)
+target_link_libraries(echo_callback_coroutine_eq2 PRIVATE ${OMNIORB_LIBRARIES} corolib)

@@ -3,7 +3,8 @@
 // Usage: echo_callback_coroutine_eq
 //        echo_callback_coroutine_eq <object reference>
 //
-// This is a variant of echo_callback_coroutine that uses an eventqueue.
+// This is a variant of echo_callback_coroutine.cc that uses an event queue
+// to pass the result from the event handler to the main program.
 //
 
 #include <echo_ami.hh>
@@ -25,7 +26,7 @@ using namespace corolib;
 
 #include "runeventqueue.h"
 
-EventQueueFunctionVoidVoid eventQueueThr;
+EventQueueCompletionInfo eventQueueThr;
 
 class Client;
 
@@ -43,6 +44,7 @@ public:
 
     // Added to the original implementation (see echo_callback.cc):
     int m_index;
+private:
     Client* m_client;
 };
 
@@ -66,8 +68,6 @@ public:
     Client(Echo_var& echoref)
         : m_echoref(echoref)
     {
-        m_handler_svt = new EchoHandler_i(this);
-        m_handler = m_handler_svt->_this();
     }
 
     async_operation<std::string> start_echoString(std::string& str)
@@ -80,41 +80,53 @@ public:
 
     void start_echoString_impl(int idx, std::string& str)
     {
-        m_handler_svt->m_index = idx;
-        m_echoref->sendc_echoString(m_handler, str.c_str());
+        // Create an EchoHandler object to receive the callback
+        PortableServer::Servant_var<EchoHandler_i> handler_svt = new EchoHandler_i(this);
+        AMI_EchoHandler_var handler = handler_svt->_this();
+
+        handler_svt->m_index = idx;
+        m_echoref->sendc_echoString(handler, str.c_str());
+    }
+
+    std::string compose_string(CORBA::ULong i)
+    {
+        std::string str = "Hello async ";
+        str += std::to_string(i);
+        str += "!";
+        return str;
     }
 
     async_task<void> mainflow()
     {
         for (CORBA::ULong i = 0; i < NR_ITERATIONS; ++i)
         {
-            std::string str = "Hello async ";
-            str += std::to_string(i);
-            str += "!";
-
+            std::string str = compose_string(i);
             async_operation<std::string> op = start_echoString(str);
             std::string return_val = co_await op;
-            cout << "echoString return: " << return_val << endl;
+            cout << "mainflow(): return_val = " << return_val << endl;
         }
         co_return;
     }
 
 private:
     Echo_var& m_echoref;
-
-    PortableServer::Servant_var<EchoHandler_i> m_handler_svt;
-    AMI_EchoHandler_var m_handler;
 };
 
+// ---------------------------------------------------------------------  
 
 void
 EchoHandler_i::echoString(const char* ami_return_val)
 {
     // Added to the original implementation (see echo_callback.cc):
     std::string str(ami_return_val);
+    print(PRI5, "%p: EchoHandler_i::echoString(...): eventQueueThr.push(): m_index = %d\n", this, m_index);
     eventQueueThr.push(
-        [this, str]() {
-            m_client->completionHandler<std::string>(m_index, str);
+        {
+            m_index,
+            [this, str](int index) {
+                print(PRI5, "%p: EchoHandler_i::echoString(...): index = %d, str = %s\n", this, index, str.c_str());
+                m_client->completionHandler<std::string>(index, str);
+            }
         });
 }
 

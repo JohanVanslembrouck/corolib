@@ -3,8 +3,8 @@
 // Usage: echo_callback_semaphore
 //        echo_callback_semaphore <object reference>
 // 
-// Johan Vanslembrouck: This variant of echo_callback uses a semaphore
-//                      to signal the completion of the AMI to the main program.
+// This is a variant of echo_callback.cc that uses a semaphore
+// to signal the completion of the AMI to the main program.
 //
 
 #include <echo_ami.hh>
@@ -45,7 +45,7 @@ private:
 class EchoHandler_i : public virtual POA_AMI_EchoHandler
 {
 public:
-  inline EchoHandler_i(semaphore_t& sema) : sema_(sema) {};
+  inline EchoHandler_i(semaphore_t& sema) : sema_(sema) {}
   virtual ~EchoHandler_i() {}
 
   void echoString(const char* ami_return_val);

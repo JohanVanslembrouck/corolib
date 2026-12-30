@@ -2,6 +2,7 @@
 //
 // Usage: echo_callback_coroutine
 //        echo_callback_coroutine <object reference>
+//
 
 #include <echo_ami.hh>
 
@@ -29,7 +30,7 @@ public:
     void echoString_excep(Messaging::ExceptionHolder* excep_holder);
 
     // Added to the original implementation (see echo_callback.cc):
-    std::function<void(std::string) > m_eventHandler;
+    std::function<void(std::string)> m_eventHandler;
 };
 
 void
@@ -59,10 +60,7 @@ class Client : public CommService
 public:
     Client(Echo_var& echoref)
         : m_echoref(echoref)
-    {
-        m_handler_svt = new EchoHandler_i();
-        m_handler = m_handler_svt->_this();
-    }
+    {}
 
     async_operation<std::string> start_echoString(std::string& str)
     {
@@ -74,35 +72,41 @@ public:
 
     void start_echoString_impl(int idx, std::string& str)
     {
-        m_handler_svt->m_eventHandler =
+        // Create an EchoHandler object to receive the callback
+        PortableServer::Servant_var<EchoHandler_i> handler_svt = new EchoHandler_i;
+        AMI_EchoHandler_var handler = handler_svt->_this();
+
+        handler_svt->m_eventHandler =
             [this, idx](std::string reply_string)
             {
                 completionHandler<std::string>(idx, reply_string);
             };
 
-        m_echoref->sendc_echoString(m_handler, str.c_str());
+        m_echoref->sendc_echoString(handler, str.c_str());
     }
 
+	std::string compose_string(CORBA::ULong i)
+    {
+        std::string str = "Hello async ";
+        str += std::to_string(i);
+        str += "!";
+        return str;
+    }
+	
     async_task<void> mainflow()
     {
         for (CORBA::ULong i = 0; i < NR_ITERATIONS; ++i)
         {
-            std::string str = "Hello async ";
-            str += std::to_string(i);
-            str += "!";
-
+			std::string str = compose_string(i);
             async_operation<std::string> op = start_echoString(str);
             std::string return_val = co_await op;
-            cout << "echoString return: " << return_val << endl;
+            cout << "mainflow(): return_val = " << return_val << endl;
         }
         co_return;
     }
 
 private:
     Echo_var& m_echoref;
-
-    PortableServer::Servant_var<EchoHandler_i> m_handler_svt;
-    AMI_EchoHandler_var m_handler;
 };
 
 //////////////////////////////////////////////////////////////////////
